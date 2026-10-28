@@ -25,3 +25,7 @@ node_modules/
 *.log
 *.zip
 .DS_Store
+# ผลลัพธ์ Windows ที่คัดลอกมาไว้ที่ราก project (scripts/build_windows.ps1)
+/ev_th_map.exe
+/*.dll
+/data/
