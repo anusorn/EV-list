@@ -1,0 +1,27 @@
+# Flutter/Dart
+**/build/
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.pub-cache/
+**/.pub/
+flutter_app/ios/Flutter/ephemeral/
+flutter_app/ios/Pods/
+flutter_app/android/.gradle/
+flutter_app/android/local.properties
+flutter_app/windows/flutter/ephemeral/
+flutter_app/linux/flutter/ephemeral/
+flutter_app/macos/Flutter/ephemeral/
+*.iml
+.idea/
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+# Node
+node_modules/
+# Misc
+*.log
+*.zip
+.DS_Store

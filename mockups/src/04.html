@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><link rel="stylesheet" href="base.css"><script src="data.js"></script><script src="base.js"></script></head><body><div id="map"></div><div style="position:absolute;inset:0;background:#0006;z-index:1000"></div>
+<div class="sheet" style="top:90px"><div class="grab"></div><div style="display:flex;justify-content:space-between"><h1>ตัวกรอง</h1><span class="sub" style="color:#0277BD;font-weight:600">ล้างทั้งหมด</span></div>
+<h2>ผู้ให้บริการ</h2><div class="chips" style="flex-wrap:wrap" id="br"></div>
+<h2>ประเภทหัวชาร์จ</h2><div class="chips"><span class="chip">ทั้งหมด (รวมไม่ทราบ)</span><span class="chip ac" style="background:#fff">🔌 AC</span><span class="chip on">⚡ DC</span></div>
+<h2>จังหวัด</h2><div class="sb" style="box-shadow:none;border:1px solid #ccc;border-radius:12px">กรุงเทพมหานคร <span style="margin-left:auto">▾</span></div>
+<h2>รัศมีค้นหา</h2><div class="chips"><span class="chip">5 กม.</span><span class="chip on">10 กม.</span><span class="chip">25 กม.</span><span class="chip">50 กม.</span></div>
+<h2>จำนวนหัวขั้นต่ำ</h2><div style="height:4px;background:#ddd;border-radius:2px;position:relative;margin:14px 6px"><div style="width:30%;height:4px;background:#1B5E20"></div><div style="position:absolute;left:30%;top:-8px;width:20px;height:20px;border-radius:50%;background:#1B5E20"></div></div><div class="sub">≥ 2 หัว</div>
+<div class="btn" style="margin-top:22px">แสดง 1,024 สถานี</div></div>
+<script>const m=mkmap(12);addSt(m);const B=[['PTT EV Station PluZ','#0057B8',1],['EleX by EGAT','#F7A600',1],['PEA VOLTA','#6A1B9A',0],['EA Anywhere','#00A651',1],['SHARGE/Rever','#E53935',0],['Evolt','#00ACC1',0],['Spark EV','#FF6D00',0],['MEA EV','#F57C00',0],['Altervim','#7CB342',0],['Tesla','#CC0000',0]];
+br.innerHTML=B.map(b=>'<span class="chip'+(b[2]?' on':'')+'" style="'+(b[2]?'background:'+b[1]+';border-color:'+b[1]:'')+'"><span style="color:'+(b[2]?'#fff':b[1])+'">❤</span> '+b[0]+'</span>').join('')</script></body></html>

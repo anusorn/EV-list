@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><link rel="stylesheet" href="base.css"><script src="data.js"></script><script src="base.js"></script></head><body><div id="map"></div><div class="top"><div class="sb">🔍 <span style="flex:1">ค้นหาสถานที่ หรือ ชื่อสถานี</span>⚙️</div></div>
+<div class="sheet" id="sh"></div>
+<script>const s=DET;const m=mkmap(16,[s.latitude-0.0022,s.longitude]);addSt(m);
+const n=+s.num_heads||0;let heads='';for(let i=1;i<=n;i++)heads+='<div class="row"><span>หัวที่ '+i+' · <span class="badge dc">⚡ DC CCS2</span></span><span class="badge unk">? ไม่ทราบ</span></div>';
+sh.innerHTML='<div class="grab"></div><div class="sub" style="color:#0057B8;font-weight:600">❤ PTT EV Station PluZ (OR)</div><h1>'+s.station_name+'</h1><div class="sub">'+s.address+'</div>'+
+'<div style="display:flex;gap:8px;margin:10px 0"><span class="badge dc">⚡ DC</span><span class="badge" style="background:#E8F5E9;color:#1B5E20">'+n+' หัวชาร์จ</span><span class="badge unk">สถานะ: ไม่ทราบ</span></div>'+
+'<h2>หัวชาร์จ</h2>'+heads+'<div class="sub" style="margin-top:8px">ℹ️ ไม่มีข้อมูลสถานะเรียลไทม์สาธารณะ · แหล่ง: EVAT · อัปเดต 28 ต.ค. 2026 16:30 น. (เวลาไทย)</div>'+
+'<div style="display:flex;gap:10px;margin-top:16px"><div class="btn" style="flex:1">นำทาง</div><div class="btn o" style="flex:1">คัดลอกพิกัด</div></div>'</script></body></html>

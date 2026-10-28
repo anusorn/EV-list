@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><link rel="stylesheet" href="base.css"><script src="data.js"></script><script src="base.js"></script></head><body><div id="map"></div><div class="top"><div class="sb" style="color:#1C1B1F">← <span style="flex:1">สยาม</span>✕</div>
+<div class="sheet" style="position:relative;border-radius:16px;margin-top:8px;padding:6px 16px">
+<div class="sub" style="margin-top:6px">สถานที่ (Nominatim)</div><div class="row">📍 สยามพารากอน, ปทุมวัน, กรุงเทพมหานคร</div><div class="row">📍 สยามสแควร์, ปทุมวัน</div>
+<div class="sub" style="margin-top:6px">สถานีชาร์จ</div><div id="res"></div></div></div>
+<div class="cnt" style="bottom:28px">ในรัศมี 10 กม.: <span id="n"></span> ▾</div>
+<script>const m=mkmap(12);addSt(m);L.circle(C,{radius:10000,color:'#E0245E',weight:2,fill:true,fillOpacity:.05}).addTo(m);L.marker(C).addTo(m);
+n.textContent=R10[0].toLocaleString()+' สถานี / '+R10[1].toLocaleString()+' หัว';
+res.innerHTML=ST.filter(s=>/สยาม|Siam/i.test(s.station_name)).slice(0,3).map(s=>'<div class="row">❤ '+s.station_name+'<span class="sub">'+s.brand.split(' (')[0]+'</span></div>').join('')||'<div class="row sub">—</div>'</script></body></html>

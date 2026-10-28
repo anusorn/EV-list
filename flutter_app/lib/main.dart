@@ -1,0 +1,346 @@
+// EV Stations Thailand — Phase 1 MVP: map, route corridor, AC/DC filter. Style ref: PugEV.
+import 'dart:convert';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_marker_cluster/flutter_map_marker_cluster.dart';
+import 'package:latlong2/latlong.dart' hide Path;
+import 'package:http/http.dart' as http;
+import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+const cream = Color(0xFFF1EEE7), card = Color(0xFFFFFBF3), tan = Color(0xFFB08968), sage = Color(0xFF6E9A62),
+    orange = Color(0xFFE07A3F), ink = Color(0xFF2B2620), muted = Color(0xFF7A7166), routeBlue = Color(0xFF2F6BFF);
+const corridorKm = 5.0;
+
+void main() => runApp(MaterialApp(
+    debugShowCheckedModeBanner: false,
+    title: 'EV ไทย',
+    theme: ThemeData(
+        scaffoldBackgroundColor: cream,
+        colorScheme: ColorScheme.fromSeed(seedColor: tan, primary: tan, surface: card),
+        fontFamilyFallback: const ['Noto Sans Thai', 'Sarabun']),
+    home: const Home()));
+
+class St {
+  final String id, name, brand, address, province, conn, type;
+  final LatLng ll;
+  final int? heads;
+  St(List j)
+      : id = j[0], name = j[1] ?? '', brand = j[2] ?? '', address = j[3] ?? '', province = j[4] ?? '',
+        ll = LatLng((j[5] as num).toDouble(), (j[6] as num).toDouble()), heads = j[7] as int?, conn = j[8] ?? '', type = j[9];
+  bool get ac => type == 'ac' || type == 'both';
+  bool get dc => type == 'dc' || type == 'both';
+  double? get maxKw {
+    final m = RegExp(r'@([\d.]+)kW').allMatches(conn).map((e) => double.parse(e.group(1)!));
+    return m.isEmpty ? null : m.reduce(math.max);
+  }
+  String get typeLabel => {'ac': 'AC', 'dc': 'DC', 'both': 'AC+DC'}[type] ?? 'ไม่ทราบ';
+}
+
+const brandStyle = <String, (Color, String)>{
+  'PTT': (Color(0xFF0057B8), 'PTT'), 'EleX': (Color(0xFFF7A600), 'EX'), 'PEA': (Color(0xFF6A1B9A), 'PEA'),
+  'EA ': (Color(0xFF00A651), 'EA'), 'SHARGE': (Color(0xFFE53935), 'SG'), 'Evolt': (Color(0xFF00ACC1), 'EV'),
+  'Spark': (Color(0xFFFF6D00), 'SP'), 'MEA': (Color(0xFFF57C00), 'MEA'), 'Altervim': (Color(0xFF7CB342), 'AV'),
+  'Tesla': (Color(0xFFCC0000), 'T'), 'MG': (Color(0xFF8D6E63), 'MG'),
+};
+(Color, String) styleOf(String b) {
+  for (final e in brandStyle.entries) { if (b.startsWith(e.key)) return e.value; }
+  return (const Color(0xFF8A8A8A), b.isEmpty ? '?' : b.substring(0, 1));
+}
+
+const acGray = Color(0xFF8E8E93), dcRed = Color(0xFFE31937);
+// DC pins use provider brand colour (see DEV_PLAN colour table; many approximate). AC stays gray.
+const dcBrandColor = <String, Color>{
+  'PTT': Color(0xFF4FC3F7), 'EleX': Color(0xFF154295), 'PEA': Color(0xFF6A1B9A), 'EA ': Color(0xFF00A651),
+  'SHARGE': Color(0xFFE53935), 'Evolt': Color(0xFFFD8223), 'Spark': Color(0xFFFF6D00), 'MEA': Color(0xFFFE5000),
+  'Altervim': Color(0xFF0DAD4B), 'Tesla': Color(0xFFE31937), 'MG': Color(0xFFC8102E), 'ESPRO': Color(0xFF1E88E5),
+  'Phithan': Color(0xFF2E7D32), 'Galvanic': Color(0xFF00897B), 'GAC': Color(0xFF00A3E0), 'CHARGE+': Color(0xFF00C389),
+  'Haupcar': Color(0xFF1565C0), 'Tocharge': Color(0xFF3949AB), 'Charge24': Color(0xFF6D4C41), 'EOSVOLT': Color(0xFF5E35B1),
+  'Eigen': Color(0xFF00796B), 'PumpCharge': Color(0xFFD81B60), 'One Charge': Color(0xFF263238),
+};
+Color pinColor(St s) {
+  if (!s.dc) return acGray; // AC+DC treated as DC
+  for (final e in dcBrandColor.entries) { if (s.brand.startsWith(e.key)) return e.value; }
+  return dcRed;
+}
+Color onColor(Color c) => c.computeLuminance() > .5 ? const Color(0xFF1A1A1A) : Colors.white;
+
+// Tesla-style circular pin with lightning. Color = type (red DC / gray AC, gray outline = unknown).
+// Provider shown via small initial badge (colour varies by provider).
+// Pin shows first 2 letters of provider name, uppercase (PT, PE, EA, EL, TE...).
+const labelOverride = {'CHARGE+': 'C+', 'Charge24': 'C2', 'GAC': 'GA', 'Galvanic': 'GV', 'One Charge': 'OC'};
+String brandLetter(String b) {
+  for (final e in labelOverride.entries) { if (b.startsWith(e.key)) return e.value; }
+  final t = b.replaceAll(RegExp(r'[^A-Za-z0-9]'), ''); return t.isEmpty ? '?' : t.substring(0, math.min(2, t.length)).toUpperCase(); }
+
+Widget pinMarker(St s, {int? number, bool selected = false}) {
+  final unk = s.type == 'unknown';
+  final sz = selected ? 26.0 : 18.0; // was 40/30 -> ~60%
+  return Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+    Container(width: sz, height: sz, decoration: BoxDecoration(
+        color: unk ? Colors.white : pinColor(s), shape: BoxShape.circle,
+        border: Border.all(color: unk ? acGray : Colors.white, width: unk ? 1.5 : 1.2),
+        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4, offset: Offset(0, 1))]),
+      child: Center(child: number != null
+          ? Text('$number', style: TextStyle(color: unk ? acGray : Colors.white, fontSize: 9, fontWeight: FontWeight.w800))
+          : Text(brandLetter(s.brand), style: TextStyle(color: unk ? acGray : onColor(pinColor(s)), fontSize: selected ? 10 : 7.5, fontWeight: FontWeight.w900, height: 1, letterSpacing: -0.3)))),
+  ]);
+}
+
+class Home extends StatefulWidget {
+  const Home({super.key});
+  @override
+  State<Home> createState() => _Home();
+}
+
+class _Home extends State<Home> {
+  final mc = MapController();
+  final dist = const Distance();
+  List<St> all = [];
+  // On open: NO pins (base map only). User turns DC and/or AC on via toggles.
+  bool showDC = false, showAC = false;
+  // 6-region outlines (geoBoundaries THA ADM1 / OSM, ODbL 1.0, dissolved) - on by default
+  bool showRegions = true;
+  List<(String, String, LatLng, List<List<LatLng>>)> regions = [];
+  static const regionColor = {'north': Color(0xFF8E24AA), 'central': Color(0xFFD81B60), 'northeast': Color(0xFFF57C00),
+    'south': Color(0xFF00897B), 'east': Color(0xFF1E88E5), 'west': Color(0xFF6D4C41)};
+  String get type => '${showDC ? 'dc' : ''}${showAC ? 'ac' : ''}';
+  bool routeMode = false, busy = false;
+  final fromC = TextEditingController(), toC = TextEditingController();
+  List<LatLng> route = [];
+  double routeKm = 0;
+  List<(St, double)> onRoute = [];
+  int segment = 0; // 0 all,1 ต้น,2 กลาง,3 ปลาย
+  String? err;
+
+  @override
+  void initState() {
+    super.initState();
+    rootBundle.loadString('assets/regions.json').then((s) => setState(() => regions = [
+      for (final r in jsonDecode(s) as List) (r['id'] as String, r['name'] as String, LatLng((r['label'][0] as num).toDouble(), (r['label'][1] as num).toDouble()),
+        [for (final ring in r['rings'] as List) [for (final p in ring as List) LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble())]])]));
+    rootBundle.loadString('assets/stations.json').then((s) {
+      setState(() => all = (jsonDecode(s) as List).map((e) => St(e)).toList());
+      // deep link: ?type=ac|dc|both&from=..&to=..
+      final q = Uri.base.queryParameters;
+      final t = q['type'];
+      if (t != null) setState(() { showDC = t == 'dc' || t == 'both'; showAC = t == 'ac' || t == 'both'; });
+      // ?view=lat,lng,zoom  (for screenshots / sharing)
+      final v = q['view']?.split(',').map(double.tryParse).toList();
+      if (v != null && v.length == 3 && !v.contains(null)) mc.move(LatLng(v[0]!, v[1]!), v[2]!);
+      if (q['select'] != null) { final st = all.where((e) => e.id == q['select']).firstOrNull; if (st != null) { if (q['nav'] == '1') { navigate(st); } else { Future.delayed(const Duration(milliseconds: 500), () => details(st)); } } }
+      if (q['from'] != null && q['to'] != null) { fromC.text = q['from']!; toC.text = q['to']!; setState(() => routeMode = true); findRoute(); }
+    });
+  }
+
+  bool pass(St s) {
+    if (showDC && s.dc) return true;
+    if (showAC && (s.ac || s.type == 'unknown')) return true; // unknown shown only with AC on
+    return false;
+  }
+  List<St> get vis => all.where(pass).toList();
+
+  Future<LatLng?> geo(String q) async {
+    final r = await http.get(Uri.parse('https://nominatim.openstreetmap.org/search?format=json&countrycodes=th&limit=1&q=${Uri.encodeComponent(q)}'));
+    final l = jsonDecode(r.body) as List;
+    return l.isEmpty ? null : LatLng(double.parse(l[0]['lat']), double.parse(l[0]['lon']));
+  }
+
+  Future<void> findRoute() async {
+    setState(() { busy = true; err = null; });
+    try {
+      final a = await geo(fromC.text), b = await geo(toC.text);
+      if (a == null || b == null) throw 'หาตำแหน่งต้นทาง/ปลายทางไม่พบ';
+      final r = await http.get(Uri.parse('https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};${b.longitude},${b.latitude}?overview=full&geometries=geojson'));
+      final rt = jsonDecode(r.body)['routes'][0];
+      final pts = (rt['geometry']['coordinates'] as List).map((c) => LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble())).toList();
+      final smp = <LatLng>[for (var i = 0; i < pts.length; i += 5) pts[i], pts.last];
+      final cum = <double>[0];
+      for (var i = 1; i < smp.length; i++) { cum.add(cum[i - 1] + dist(smp[i - 1], smp[i])); }
+      final res = <(St, double)>[];
+      for (final s in all) {
+        double best = 1e12; int bi = 0;
+        for (var i = 0; i < smp.length; i++) { final d = dist(smp[i], s.ll); if (d < best) { best = d; bi = i; } }
+        if (best <= corridorKm * 1000) res.add((s, cum[bi] / 1000));
+      }
+      res.sort((x, y) => x.$2.compareTo(y.$2));
+      setState(() { route = pts; routeKm = (rt['distance'] as num) / 1000; onRoute = res; segment = 0; });
+      mc.fitCamera(CameraFit.bounds(bounds: LatLngBounds.fromPoints(pts), padding: const EdgeInsets.fromLTRB(40, 200, 40, 320)));
+    } catch (e) { setState(() => err = '$e'); }
+    setState(() => busy = false);
+  }
+
+  List<(St, double)> get routeVis {
+    final l = onRoute.where((e) => pass(e.$1)).toList();
+    if (segment == 0) return l;
+    final third = routeKm / 3;
+    return l.where((e) => (e.$2 / third).floor().clamp(0, 2) == segment - 1).toList();
+  }
+  int segCount(int sg) {
+    final l = onRoute.where((e) => pass(e.$1));
+    if (sg == 0) return l.length;
+    return l.where((e) => (e.$2 / (routeKm / 3)).floor().clamp(0, 2) == sg - 1).length;
+  }
+
+  St? selected;
+  List<LatLng> navRoute = [];
+  String? navInfo;
+
+  // Smoothly animate the camera to a point (simple tween, no extra package).
+  Future<void> animateTo(LatLng t, double z) async {
+    final c0 = mc.camera.center, z0 = mc.camera.zoom;
+    const steps = 20;
+    for (var i = 1; i <= steps; i++) {
+      final k = Curves.easeInOut.transform(i / steps);
+      mc.move(LatLng(c0.latitude + (t.latitude - c0.latitude) * k, c0.longitude + (t.longitude - c0.longitude) * k), z0 + (z - z0) * k);
+      await Future.delayed(const Duration(milliseconds: 16));
+    }
+  }
+
+  Future<void> navigate(St s) async {
+    setState(() { navInfo = 'กำลังหาตำแหน่งของคุณ…'; });
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw 'ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง';
+      final p = await Geolocator.getCurrentPosition();
+      final r = await http.get(Uri.parse('https://router.project-osrm.org/route/v1/driving/${p.longitude},${p.latitude};${s.ll.longitude},${s.ll.latitude}?overview=full&geometries=geojson'));
+      final rt = jsonDecode(r.body)['routes'][0];
+      final pts = (rt['geometry']['coordinates'] as List).map((c) => LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble())).toList();
+      setState(() { navRoute = pts; navInfo = 'นำทางไป ${s.name}: ${((rt['distance'] as num) / 1000).toStringAsFixed(1)} กม. · ~${((rt['duration'] as num) / 60).round()} นาที'; });
+      mc.fitCamera(CameraFit.bounds(bounds: LatLngBounds.fromPoints(pts), padding: const EdgeInsets.fromLTRB(40, 160, 40, 120)));
+    } catch (e) { setState(() => navInfo = 'นำทางไม่สำเร็จ: $e'); }
+  }
+
+  Future<void> details(St s) async {
+    setState(() => selected = s);
+    await animateTo(s.ll, math.max(mc.camera.zoom, 15));
+    if (!mounted) return;
+    final typeText = {'ac': 'AC', 'dc': 'DC', 'both': 'DC + AC'}[s.type] ?? 'ไม่ทราบประเภท';
+    await showModalBottomSheet(context: context, backgroundColor: Colors.white, showDragHandle: true, barrierColor: Colors.black12,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => Padding(padding: const EdgeInsets.fromLTRB(22, 0, 22, 22), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(s.dc ? 'สถานีชาร์จ DC' : s.type == 'ac' ? 'สถานีชาร์จ AC' : 'สถานีชาร์จ', style: TextStyle(color: s.dc ? dcRed : muted, fontWeight: FontWeight.w600, fontSize: 13)),
+        const SizedBox(height: 2),
+        Text(s.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: ink, height: 1.25)),
+        const SizedBox(height: 4),
+        Text(s.brand, style: const TextStyle(color: muted, fontSize: 14)),
+        const SizedBox(height: 14),
+        row(Icons.place_outlined, '${s.address}${s.province.isNotEmpty && !s.address.contains(s.province) ? ' · ${s.province}' : ''}'),
+        row(Icons.schedule, 'เวลาให้บริการ: ไม่มีข้อมูล'),
+        row(Icons.ev_station, '$typeText · ${s.heads ?? '?'} หัวชาร์จ${s.maxKw != null ? ' · สูงสุด ${s.maxKw!.round()} kW' : ''}'),
+        if (s.conn.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 30, bottom: 6), child: Text(s.conn.replaceAll('_', ' ').replaceAll('; ', ' · '), style: const TextStyle(color: muted, fontSize: 12))),
+        const Text('สถานะเรียลไทม์: ไม่มีข้อมูลสาธารณะ', style: TextStyle(fontSize: 12, color: muted)),
+        const SizedBox(height: 16),
+        Row(children: [
+          Expanded(child: FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: const Color(0xFF3E3E42), padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+              onPressed: () { Navigator.pop(ctx); navigate(s); }, icon: const Icon(Icons.navigation), label: const Text('นำทาง'))),
+          const SizedBox(width: 10),
+          Expanded(child: OutlinedButton.icon(style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14), foregroundColor: ink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+              onPressed: () => launchUrl(Uri.parse('https://www.google.com/maps/dir/?api=1&destination=${s.ll.latitude},${s.ll.longitude}'), mode: LaunchMode.externalApplication),
+              icon: const Icon(Icons.map_outlined), label: const Text('Google Maps'))),
+        ]),
+      ])));
+    if (mounted) setState(() => selected = null);
+  }
+
+  Widget row(IconData i, String t) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(i, size: 20, color: muted), const SizedBox(width: 10), Expanded(child: Text(t, style: const TextStyle(fontSize: 15, color: ink)))]));
+
+  Widget stat(String v, String l, {Color color = ink}) => Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Column(children: [
+        Text(v, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color)),
+        Text(l, style: const TextStyle(fontSize: 11, color: muted))])));
+
+  Widget chip(String label, bool on, ValueChanged<bool> set, {IconData? icon}) {
+    return Padding(padding: const EdgeInsets.only(right: 8), child: FilterChip(
+        selected: on, showCheckmark: false, onSelected: (v) => setState(() => set(v)),
+        avatar: icon == null ? null : Icon(icon, size: 16, color: on ? Colors.white : ink),
+        label: Text(label), labelStyle: TextStyle(color: on ? Colors.white : ink, fontWeight: FontWeight.w600),
+        selectedColor: tan, backgroundColor: card, side: const BorderSide(color: Color(0xFFE2D9CB)),
+        shape: const StadiumBorder()));
+  }
+
+  Widget typeChips() => Row(children: [chip('DC', showDC, (v) => showDC = v, icon: Icons.bolt), chip('AC', showAC, (v) => showAC = v, icon: Icons.power), chip('ภาค', showRegions, (v) => showRegions = v, icon: Icons.map_outlined)]);
+
+  @override
+  Widget build(BuildContext context) {
+    final rv = routeMode && onRoute.isNotEmpty;
+    final markers = rv
+        ? [for (var i = 0; i < routeVis.length; i++) Marker(point: routeVis[i].$1.ll, width: 32, height: 32, // transparent hit area >=32px
+            child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => details(routeVis[i].$1), child: pinMarker(routeVis[i].$1)))]
+        : [for (final s in vis) Marker(point: s.ll, width: 32, height: 32, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => details(s), child: pinMarker(s)))];
+    return Scaffold(body: Stack(children: [
+      FlutterMap(mapController: mc, options: const MapOptions(initialCenter: LatLng(13.75, 100.55), initialZoom: 11, minZoom: 5, maxZoom: 18,
+          // pinch, scroll-wheel, double-tap, drag, fling: all enabled in every mode (incl. route)
+          interactionOptions: InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate)),
+        children: [
+          TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'th.ev.ev_th_map'),
+          if (showRegions && regions.isNotEmpty) PolylineLayer(polylines: [
+            for (final r in regions) for (final ring in r.$4)
+              Polyline(points: ring, color: regionColor[r.$1]!, strokeWidth: 2.5, borderColor: Colors.white70, borderStrokeWidth: 1)]),
+          MarkerClusterLayerWidget(key: ValueKey('$type$rv$segment${markers.length}'), options: MarkerClusterLayerOptions(
+            maxClusterRadius: rv ? 12 : 60, size: const Size(30, 30), markers: markers, disableClusteringAtZoom: rv ? 11 : 15,
+            builder: (_, ms) => Container(decoration: BoxDecoration(color: tan, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2),
+                boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)]),
+              child: Center(child: Text('${ms.length}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)))))),
+          // route drawn ABOVE cluster bubbles/pins, with white outline so it stays visible
+          if (navRoute.isNotEmpty) PolylineLayer(polylines: [Polyline(points: navRoute, color: const Color(0xFF3E3E42), strokeWidth: 5, borderColor: Colors.white, borderStrokeWidth: 2)]),
+          if (rv) PolylineLayer(polylines: [Polyline(points: route, color: routeBlue.withValues(alpha: .9), strokeWidth: 5, borderColor: Colors.white, borderStrokeWidth: 2)]),
+          if (showRegions && regions.isNotEmpty) MarkerLayer(markers: [
+            for (final r in regions) Marker(point: r.$3, width: 150, height: 26, child: IgnorePointer(child: Center(child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: .85), borderRadius: BorderRadius.circular(10), border: Border.all(color: regionColor[r.$1]!, width: 1.5)),
+              child: Text('ภาค${r.$2}', style: TextStyle(color: regionColor[r.$1]!, fontSize: 12, fontWeight: FontWeight.w800))))))]),
+          if (selected != null) MarkerLayer(markers: [Marker(point: selected!.ll, width: 32, height: 32, child: pinMarker(selected!, selected: true))]),
+          const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
+        ]),
+      SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (!routeMode) Material(color: card, elevation: 3, borderRadius: BorderRadius.circular(28), child: ListTile(
+            leading: const Text('⚡❤', style: TextStyle(fontSize: 20)),
+            title: Text(all.isEmpty ? 'กำลังโหลด…' : 'สถานีชาร์จ EV ทั่วไทย · ${vis.length} สถานี', style: const TextStyle(color: ink, fontWeight: FontWeight.w600)),
+            trailing: IconButton(icon: const Icon(Icons.alt_route, color: tan), tooltip: 'เส้นทาง', onPressed: () => setState(() => routeMode = true)))),
+        if (routeMode) Material(color: card, elevation: 3, borderRadius: BorderRadius.circular(20), child: Padding(padding: const EdgeInsets.all(10), child: Column(children: [
+          Row(children: [IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => setState(() { routeMode = false; onRoute = []; route = []; })),
+            Expanded(child: Column(children: [
+              TextField(controller: fromC, decoration: const InputDecoration(hintText: 'ต้นทาง เช่น กรุงเทพ', prefixIcon: Icon(Icons.trip_origin, color: sage), isDense: true)),
+              TextField(controller: toC, decoration: const InputDecoration(hintText: 'ปลายทาง เช่น หัวหิน', prefixIcon: Icon(Icons.place, color: orange), isDense: true), onSubmitted: (_) => findRoute()),
+            ]))]),
+          const SizedBox(height: 8),
+          SizedBox(width: double.infinity, child: FilledButton(style: FilledButton.styleFrom(backgroundColor: tan, shape: const StadiumBorder()),
+              onPressed: busy ? null : findRoute, child: Text(busy ? 'กำลังค้นหา…' : 'หาสถานีตามเส้นทาง'))),
+          if (err != null) Text(err!, style: const TextStyle(color: Colors.red)),
+        ]))),
+        const SizedBox(height: 10),
+        if (navInfo != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Material(color: Colors.white, elevation: 2, borderRadius: BorderRadius.circular(12), child: ListTile(dense: true, leading: const Icon(Icons.navigation, color: ink), title: Text(navInfo!), trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() { navInfo = null; navRoute = []; }))))),
+        if (!rv) SingleChildScrollView(scrollDirection: Axis.horizontal, child: typeChips()),
+      ]))),
+      Positioned(right: 12, bottom: rv ? 380 : 24, child: Column(children: [
+        FloatingActionButton.small(heroTag: 'loc', backgroundColor: Colors.white, tooltip: 'ตำแหน่งของฉัน', onPressed: () async { try { final p = await Geolocator.getCurrentPosition(); animateTo(LatLng(p.latitude, p.longitude), 14); } catch (_) {} }, child: const Icon(Icons.my_location, color: ink)),
+        FloatingActionButton.small(heroTag: 'zi', backgroundColor: Colors.white, tooltip: 'ซูมเข้า', onPressed: () => animateTo(mc.camera.center, math.min(18, mc.camera.zoom + 1)), child: const Icon(Icons.add, color: ink)),
+        FloatingActionButton.small(heroTag: 'zo', backgroundColor: Colors.white, tooltip: 'ซูมออก', onPressed: () => animateTo(mc.camera.center, math.max(5, mc.camera.zoom - 1)), child: const Icon(Icons.remove, color: ink)),
+      ])),
+      if (rv) DraggableScrollableSheet(initialChildSize: .42, minChildSize: .15, maxChildSize: .9, builder: (_, sc) => Container(
+        decoration: const BoxDecoration(color: card, borderRadius: BorderRadius.vertical(top: Radius.circular(24)), boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 12)]),
+        child: ListView(controller: sc, padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+          Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(2)))),
+          const SizedBox(height: 10),
+          Text('${segCount(0)} สถานี', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: ink)),
+          Text('ตามเส้นทาง ${routeKm.round()} กม. · แนว ±${corridorKm.round()} กม. · เรียงตามระยะ · ${routeVis.fold<int>(0, (a, e) => a + (e.$1.heads ?? 0))} หัว', style: const TextStyle(color: muted)),
+          const SizedBox(height: 8), typeChips(), const SizedBox(height: 8),
+          Container(padding: const EdgeInsets.all(3), decoration: BoxDecoration(color: const Color(0xFFE9E3D8), borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [for (final (i, l) in [(0, 'ทุกช่วง'), (1, 'ต้น'), (2, 'กลาง'), (3, 'ปลาย')]) Expanded(child: GestureDetector(onTap: () => setState(() => segment = i),
+              child: Container(padding: const EdgeInsets.symmetric(vertical: 6), decoration: BoxDecoration(color: segment == i ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+                child: Column(children: [Text(l, style: TextStyle(fontWeight: segment == i ? FontWeight.w700 : FontWeight.w400)), Text('${segCount(i)}', style: const TextStyle(fontSize: 11, color: muted))]))))])),
+          const SizedBox(height: 8),
+          for (var i = 0; i < routeVis.length; i++) Card(color: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFEDE6DA))),
+            child: ListTile(onTap: () { mc.move(routeVis[i].$1.ll, 15); details(routeVis[i].$1); },
+              leading: SizedBox(width: 34, height: 34, child: pinMarker(routeVis[i].$1, number: i + 1)),
+              title: Text(routeVis[i].$1.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text('${routeVis[i].$1.brand.split(' (').first} · ${routeVis[i].$1.heads ?? '?'} หัว · ${routeVis[i].$1.typeLabel}'),
+              trailing: Text('${routeVis[i].$2.round()} กม.', style: const TextStyle(fontWeight: FontWeight.w700)))),
+        ]))),
+    ]));
+  }
+}

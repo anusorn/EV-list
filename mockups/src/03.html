@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><link rel="stylesheet" href="base.css"><script src="data.js"></script><script src="base.js"></script></head><body><div id="map"></div><div class="top"><div class="sheet" style="position:relative;border-radius:16px;padding:12px 16px">
+<div class="row" style="padding:6px 0">🟢 กรุงเทพมหานคร</div><div class="row" style="padding:6px 0">📍 หัวหิน, ประจวบคีรีขันธ์</div>
+<div class="chips"><span class="chip">±2 กม.</span><span class="chip on">±5 กม.</span><span class="chip">±10 กม.</span><span class="chip">DC เท่านั้น</span></div></div></div>
+<div class="sheet" style="height:300px"><div class="grab"></div><h1 id="t" style="font-size:18px">กำลังคำนวณ...</h1><div id="lst"></div></div>
+<script>const m=mkmap(8);const A=[13.7563,100.5018],Z=[12.5684,99.9577];
+const all=[];fetch('data_all.json').then(r=>r.json()).then(F=>{fetch('https://router.project-osrm.org/route/v1/driving/'+A[1]+','+A[0]+';'+Z[1]+','+Z[0]+'?overview=full&geometries=geojson').then(r=>r.json()).then(o=>{
+const pts=o.routes[0].geometry.coordinates.map(c=>L.latLng(c[1],c[0]));L.polyline(pts,{color:'#0277BD',weight:22,opacity:.15}).addTo(m);const pl=L.polyline(pts,{color:'#0277BD',weight:5}).addTo(m);m.fitBounds(pl.getBounds(),{paddingTopLeft:[20,190],paddingBottomRight:[20,300]});
+const smp=pts.filter((_,i)=>i%5==0);const cum=[0];for(let i=1;i<smp.length;i++)cum.push(cum[i-1]+smp[i-1].distanceTo(smp[i]));
+const hit=[];F.forEach(s=>{let best=1e9,bi=0;smp.forEach((p,i)=>{const d=p.distanceTo([s.latitude,s.longitude]);if(d<best){best=d;bi=i}});if(best<=5000){s.km=cum[bi]/1000;hit.push(s)}});
+hit.sort((a,b)=>a.km-b.km);addSt(m,hit);t.textContent=(o.routes[0].distance/1000).toFixed(0)+' กม. · '+hit.length+' สถานี / '+hit.reduce((a,s)=>a+(+s.num_heads||0),0)+' หัว ในแนว ±5 กม.';
+lst.innerHTML=hit.filter((s,i)=>i%Math.ceil(hit.length/5)==0).slice(0,5).map(s=>'<div class="row"><span>❤ '+s.station_name.slice(0,26)+'<br><span class="sub">'+s.brand.split(' (')[0]+' · '+s.num_heads+' หัว</span></span><b>'+s.km.toFixed(0)+' กม.</b></div>').join('');document.title='ready'})})</script></body></html>

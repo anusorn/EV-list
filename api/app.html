@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>สถานีชาร์จ EV ประเทศไทย</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"><link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<style>body{margin:0;font:13px sans-serif}#map{height:100vh}#ctl{position:absolute;top:10px;right:10px;z-index:999;background:#fff;padding:10px;border-radius:8px;max-width:300px;box-shadow:0 2px 8px #0003}
+.h{color:#e0245e;font-size:22px;line-height:22px;text-align:center;position:relative}.h b{position:absolute;left:0;right:0;top:4px;font-size:9px;color:#fff}input,select,button{margin:2px 0}</style></head><body>
+<div id="ctl"><input id="q" placeholder="ค้นหาสถานที่/ชื่อสถานี" size="22"><button id="go">ค้นหา</button><br>
+รัศมี <select id="r"><option>5</option><option selected>10</option><option>25</option><option>50</option></select> กม.<br>
+แบรนด์ <select id="b"><option value="">ทั้งหมด</option></select><br>ประเภท <select id="ty"><option value="both">ทั้ง AC/DC (รวม unknown)</option><option value="ac">AC เท่านั้น</option><option value="dc">DC เท่านั้น</option></select><br>จังหวัด <select id="p"><option value="">ทั้งหมด</option></select>
+<hr>เส้นทาง: <input id="fr" placeholder="ต้นทาง" size="10"> → <input id="to" placeholder="ปลายทาง" size="10"> ±<select id="cw"><option>2</option><option selected>5</option><option>10</option></select>กม. <button id="rt">หาเส้นทาง</button><div id="rs"></div><div id="stat"></div><small>❤ = สถานี (ตัวเลข = จำนวนหัวชาร์จ) · สถานะเรียลไทม์: unknown ถ้าไม่มีแหล่งข้อมูลจริง</small></div><div id="map"></div>
+<script>
+const m=L.map('map').setView([13.5,100.8],6);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(m);
+const cl=L.markerClusterGroup().addTo(m);let F=[],pt=null,pm=null,circ=null;
+const icon=h=>L.divIcon({className:'',html:`<div class="h">❤<b>${h||''}</b></div>`,iconSize:[22,22]});
+const vis=()=>F.filter(s=>(!b.value||s.brand==b.value)&&(!p.value||s.province==p.value)&&(ty.value=='both'||(ty.value=='ac'?s.has_ac:s.has_dc)));
+function draw(){cl.clearLayers();vis().forEach(s=>{const mk=L.marker([s.latitude,s.longitude],{icon:icon(s.num_heads)});mk.on('click',async()=>{const st=await (await fetch('/stations/'+s.id+'/status')).json();
+mk.bindPopup(`<b>${s.station_name}</b><br>${s.brand}<br>${s.address}<br>${s.province}<br>ประเภท: ${s.charger_type}${s.charger_type=='unknown'?' ⚠️ไม่ทราบ':''}<br>หัวชาร์จ: ${s.num_heads||'?'} (${s.connectors})<br>สถานะสด: <b>${st.status}</b> ${st.live?'':'(ไม่มีข้อมูลเรียลไทม์สาธารณะ)'}<br><a target=_blank href='https://www.google.com/maps/dir/?api=1&destination=${s.latitude},${s.longitude}'>เปิดใน Google Maps</a><br><small>แหล่ง: ${s.source} · อัปเดต ${st.last_updated}</small>`).openPopup()});cl.addLayer(mk)});count()}
+const H=a=>a.reduce((t,s)=>t+(+s.num_heads||0),0);
+function count(){const bd=m.getBounds(),v=vis(),inV=v.filter(s=>bd.contains([s.latitude,s.longitude]));let t=`ในจอ: ${inV.length} สถานี / ${H(inV)} หัว`;
+if(pt){const R=+r.value*1000,inR=v.filter(s=>m.distance(pt,[s.latitude,s.longitude])<=R);t+=`<br>รัศมี ${r.value} กม.: ${inR.length} สถานี / ${H(inR)} หัว`;if(circ)circ.remove();circ=L.circle(pt,{radius:R,color:'#e0245e',fill:false}).addTo(m)}stat.innerHTML=t}
+function fly(ll,label){pt=L.latLng(ll);if(pm)pm.remove();pm=L.marker(pt).addTo(m).bindPopup(label).openPopup();m.flyTo(pt,12);setTimeout(count,1600)}
+go.onclick=async()=>{const t=q.value.trim();if(!t)return;const s=F.find(x=>x.station_name.toLowerCase().includes(t.toLowerCase()));if(s)return fly([s.latitude,s.longitude],s.station_name);
+const g=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&countrycodes=th&limit=1&q='+encodeURIComponent(t))).json();if(g[0])fly([+g[0].lat,+g[0].lon],g[0].display_name);else alert('ไม่พบ')};
+q.onkeydown=e=>e.key=='Enter'&&go.onclick();m.on('moveend',count);r.onchange=count;b.onchange=p.onchange=ty.onchange=draw;
+fetch('/stations').then(x=>x.json()).then(d=>{F=d.stations;[...new Set(F.map(s=>s.brand))].sort().forEach(v=>b.add(new Option(v,v)));[...new Set(F.map(s=>s.province))].sort().forEach(v=>p.add(new Option(v,v)));draw()});
+
+let rl=null;const geo=async t=>{const g=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&countrycodes=th&limit=1&q='+encodeURIComponent(t))).json();return g[0]?[+g[0].lat,+g[0].lon]:null};
+async function route(){const a=await geo(fr.value),z=await geo(to.value);if(!a||!z)return alert('หาตำแหน่งไม่พบ');
+const o=await (await fetch(`https://router.project-osrm.org/route/v1/driving/${a[1]},${a[0]};${z[1]},${z[0]}?overview=full&geometries=geojson`)).json();if(!o.routes)return alert('OSRM error');
+const pts=o.routes[0].geometry.coordinates.map(c=>L.latLng(c[1],c[0]));if(rl)rl.remove();rl=L.polyline(pts,{color:'blue'}).addTo(m);m.fitBounds(rl.getBounds());
+const W=+cw.value*1000,smp=pts.filter((_,i)=>i%5==0),hit=vis().filter(s=>smp.some(p=>m.distance(p,[s.latitude,s.longitude])<=W));
+rs.innerHTML=`ระยะ ${(o.routes[0].distance/1000).toFixed(0)} กม.: ${hit.length} สถานีในแนว ±${cw.value} กม. / ${H(hit)} หัว (ตามตัวกรองแบรนด์/จังหวัด/ประเภท)`}
+rt.onclick=route;</script></body></html>

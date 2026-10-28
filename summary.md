@@ -1,0 +1,175 @@
+# สรุป (4813 สถานี, ดึงข้อมูล 28 ต.ค. 2026)
+
+## ต่อแบรนด์
+- PTT EV Station PluZ (OR): 1365
+- EleX by EGAT: 556
+- PEA VOLTA: 495
+- SHARGE / ReverSharger (REVER): 467
+- EA Anywhere: 463
+- Evolt: 335
+- Spark EV: 214
+- MEA EV: 166
+- MG Super Charge: 140
+- Altervim: 119
+- ESPRO: 101
+- Phithan Green: 99
+- Galvanic: 60
+- Tesla Supercharger: 59
+- GAC AION: 58
+- CHARGE+: 48
+- Haupcar: 23
+- Tocharge: 16
+- Charge24: 10
+- EOSVOLT: 7
+- Eigen Energy: 7
+- PumpCharge: 5
+
+## ต่อจังหวัด
+- กรุงเทพมหานคร: 1318
+- ชลบุรี: 263
+- นนทบุรี: 258
+- สมุทรปราการ: 210
+- นครราชสีมา: 168
+- ปทุมธานี: 142
+- เชียงใหม่: 131
+- ระยอง: 113
+- ภูเก็ต: 95
+- นครปฐม: 87
+- ขอนแก่น: 86
+- ประจวบคีรีขันธ์: 83
+- พระนครศรีอยุธยา: 70
+- สงขลา: 68
+- สุราษฎร์ธานี: 67
+- เพชรบุรี: 64
+- ฉะเชิงเทรา: 62
+- สมุทรสาคร: 54
+- เชียงราย: 54
+- อุดรธานี: 53
+- นครสวรรค์: 52
+- นครศรีธรรมราช: 52
+- กาญจนบุรี: 51
+- สระบุรี: 47
+- พิษณุโลก: 46
+- อุบลราชธานี: 43
+- ลำปาง: 40
+- Chon Buri: 40
+- จันทบุรี: 37
+- เพชรบูรณ์: 37
+- ชุมพร: 37
+- ราชบุรี: 35
+- สุพรรณบุรี: 32
+- ตาก: 31
+- บุรีรัมย์: 31
+- ปราจีนบุรี: 31
+- กระบี่: 29
+- ลพบุรี: 26
+- กำแพงเพชร: 25
+- พังงา: 23
+- สิงห์บุรี: 22
+- สุรินทร์: 22
+- ชัยภูมิ: 20
+- ร้อยเอ็ด: 20
+- แพร่: 18
+- พิจิตร: 17
+- ตราด: 17
+- มหาสารคาม: 17
+- อุตรดิตถ์: 17
+- นครนายก: 17
+- สกลนคร: 16
+- สมุทรสงคราม: 16
+- สระแก้ว: 15
+- ตรัง: 15
+- BANGKOK: 15
+- พะเยา: 14
+- ชัยนาท: 14
+- สุโขทัย: 14
+- เลย: 13
+- ศรีสะเกษ: 13
+- Bangkok: 13
+- มุกดาหาร: 12
+- นครพนม: 12
+- น่าน: 11
+- กาฬสินธุ์: 11
+- พัทลุง: 11
+- ยโสธร: 10
+- หนองคาย: 10
+- ยะลา: 10
+- อ่างทอง: 10
+- ลำพูน: 9
+- ระนอง: 9
+- ปัตตานี: 9
+- นราธิวาส: 9
+- สตูล: 9
+- หนองบัวลำภู: 8
+- กรุงเทพฯ: 8
+- แม่ฮ่องสอน: 8
+- อุทัยธานี: 7
+- บึงกาฬ: 5
+- กทม.: 4
+- CHONBURI: 4
+- Phra Nakhon Si Ayutthaya: 4
+- Nakhon Ratchasima: 4
+- อำนาจเจริญ: 3
+- –: 3
+- NONTHABURI: 3
+- Samutprakarn: 3
+- Chon buri: 3
+- ประเทศลาว: 2
+- PATHUM THANI: 2
+- Surat Thani: 2
+- Ayutthaya: 2
+- Chiang Mai: 2
+- Phetchaburi: 2
+- Nakhon Pathom: 2
+- Kanchanaburi: 2
+- Nonthaburi: 2
+- Nakorn Ratchasima: 1
+- Surathani: 1
+- นครราชศรีมา: 1
+- จันทรบุรี: 1
+- นครหลวงเวียงจันทน์ ประเทศลาว: 1
+- กาฬสินธุ์,: 1
+- KANCHANABURI: 1
+- SAMUT PRAKAN: 1
+- KHONKAEN: 1
+- CHIANGMAI: 1
+- เชียงราย 57000: 1
+- Petchaburi เพชรบุรี: 1
+- Nakhom Phanom: 1
+- ชัยนาถ: 1
+- Khonkaen: 1
+- KORAT: 1
+- UDONTHANI: 1
+- .สมุทรปราการ: 1
+- อยุธยา: 1
+- Nonthabur: 1
+- ลําพูน: 1
+- ลําปาง: 1
+- กระทุ่มราย: 1
+- Nonyhaburi: 1
+- Patum thani: 1
+- Petchaburi: 1
+- Petchburi: 1
+- Udon Thani: 1
+- Saraburi: 1
+- Tak: 1
+- Phetchabun: 1
+- Nakhon Sawan: 1
+- Ubon Ratchathani: 1
+- Chanthaburi: 1
+- Chai Nat: 1
+- Krabi: 1
+- Ratchaburi: 1
+- Phidsanulok: 1
+- Surin: 1
+- Buri Ram: 1
+- Songkhla: 1
+- Chumphon: 1
+- Prachuap Khiri Khan: 1
+- Kamphaeng Phet: 1
+- Lampang: 1
+- Chiang Rai: 1
+- Khon Kaen: 1
+- Phuket: 1
+- Rayong: 1
+- Samut Prakarn: 1

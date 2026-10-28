@@ -1,0 +1,13 @@
+== https://www.altervim.com 81205 theme: top: 1 #FFFFFF 1 #CFED00 1 #C1D72E 1 #878A8C 1 #0DAD4B 
+== https://www.evolt.co.th 329795 theme: top: 46 #FD8223 10 #F03E22 9 #707070 8 #808285 7 #FFFFFF 
+== https://www.tesla.com 365 theme: top:
+== https://www.mea.or.th 224373 theme: top: 1 #FE5000 
+== https://www.pea.co.th 201707 theme: top: 6 #17334F 5 #101828 2 #E1D7FF 2 #A80689 2 #9E803B 
+== https://www.egat.co.th 98367 theme: top: 11 #FFFFFF 10 #154295 9 #FFCC00 5 #000000 3 #32373C 
+== https://www.chargeplus.co.th 2205 theme: top:
+== https://www.sharge.co.th 15866 theme: top:
+== https://www.mgcars.com/th 1933831 theme: top: 130 #000000 70 #FFFFFF 22 #D2232A 18 #D4D4D4 2 #B4B4B4 
+== https://www.sparkev.co.th 1 theme: top:
+== https://www.pttor.com 1113369 theme:<meta name="theme-color" content="#D5E0EB"> top: 224 #32C5FF 89 #616B76 43 #FFFFFF 26 #00AEEF 14 #000000 
+== https://ea-anywhere.com 1 theme: top:
+== https://www.gac-aion.co.th 1 theme: top:
