@@ -5,20 +5,31 @@
 ## 1. ภาพรวมสถาปัตยกรรม
 
 ```
- แหล่งข้อมูลสาธารณะ                 pipeline (Python)                    ผลลัพธ์
- ───────────────────               ───────────────────                  ─────────
- EVAT EVSE Map (Supabase REST) ──► fetch_evat.py ──► evat_stations.json ─┐
- supercharge.info allSites JSON ──► sc.json ──────────────────────────────┤
-                                                                         ├─► ev_stations_th.csv / .geojson / summary.md
-                                                                         ├─► flutter_app/assets/stations.json (แอป)
- geoBoundaries THA ADM1 (OSM) ────► regions/build_regions.py ────────────┴─► flutter_app/assets/regions.json (เส้น 6 ภาค)
+ แหล่งข้อมูลสาธารณะ → pipeline (Python) → ผลลัพธ์
 
- แอป Flutter (Web / Android / Windows / iOS) ── อ่าน assets ในตัวแอป (ออฟไลน์ได้สำหรับข้อมูลสถานี)
-    ├─ แผนที่ฐาน: OpenStreetMap tiles (tile.openstreetmap.org)
-    ├─ ค้นหาสถานที่: Nominatim (nominatim.openstreetmap.org)
-    └─ เส้นทาง/นำทาง: OSRM public router (router.project-osrm.org)
+ EVAT EVSE Map (Supabase REST)
+   └─► fetch_evat.py ─► evat_stations.json ─┐
+ supercharge.info allSites JSON             │
+   └─► sc.json ─────────────────────────────┤
+                                            ├─► ev_stations_th.csv
+                                            │   / .geojson / summary.md
+                                            └─► flutter_app/assets/
+                                                stations.json (แอป)
+ geoBoundaries THA ADM1 (OSM)
+   └─► regions/build_regions.py
+       └─► flutter_app/assets/regions.json (เส้น 6 ภาค)
 
- Python API (api/server.py, stdlib) ── ให้บริการ CSV เดียวกันเป็น REST + หน้าเว็บ Leaflet สาธิต
+ แอป Flutter (Web / Android / Windows / iOS)
+   อ่าน assets ในตัวแอป (ข้อมูลสถานีใช้ออฟไลน์ได้)
+    ├─ แผนที่ฐาน: OpenStreetMap tiles
+    │   (tile.openstreetmap.org)
+    ├─ ค้นหาสถานที่: Nominatim
+    │   (nominatim.openstreetmap.org)
+    └─ เส้นทาง/นำทาง: OSRM public router
+        (router.project-osrm.org)
+
+ Python API (api/server.py, stdlib)
+   ให้บริการ CSV เดียวกันเป็น REST + หน้าเว็บ Leaflet สาธิต
 ```
 
 ใช้เฉพาะบริการฟรี/เปิด (ไม่มี Google API key) ปุ่ม "Google Maps" เป็นเพียงลิงก์ธรรมดา
@@ -293,3 +304,449 @@ summary.md
 - สีแบรนด์ส่วนใหญ่เป็นค่าประมาณ
 - ปุ่ม "ภาค" บนจอแคบ (390 px) ตัวอักษรถูกตัดบางส่วน
 - ใช้ OSM tiles / Nominatim / OSRM สาธารณะ ซึ่งมีข้อจำกัดการใช้งาน (ไม่เหมาะกับปริมาณผู้ใช้จำนวนมากใน production)
+
+---
+
+## ภาคผนวก: รายการไฟล์ทั้งหมดในโปรเจกต์
+
+รายการไฟล์ทั้งหมดที่ git ติดตาม (`git ls-files`) จำนวน **194 ไฟล์** จัดตามโฟลเดอร์ พร้อมคำอธิบายสั้นๆ ไฟล์ boilerplate ของแพลตฟอร์ม Flutter และไอคอน PNG ใช้คำอธิบายร่วมกันได้ แต่ยังแสดงชื่อทุกไฟล์
+
+
+### ราก (`/`) (22)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `.gitignore` | กำหนดไฟล์/โฟลเดอร์ที่ไม่เก็บใน git (build, .dart_tool, ไฟล์ Windows ที่รากโปรเจกต์ ฯลฯ) |
+| `DEV_PLAN.md` | แผนพัฒนา: ขอบเขตเฟส 1 (MVP) และฟีเจอร์เฟสถัดไป |
+| `README.md` | คำอธิบายโปรเจกต์ระดับราก: ไฟล์ข้อมูล และวิธีรัน API |
+| `api_contacts.md` | ช่องทางติดต่อขอ API/OCPI/พาร์ทเนอร์ ของผู้ให้บริการสถานีชาร์จในไทย |
+| `api_urls.md` | รายการแหล่งข้อมูล/API ของผู้ให้บริการที่ตรวจสอบแล้ว |
+| `ev_stations_th.csv` | ข้อมูลสถานีชาร์จ 4,813 แห่ง (CSV, UTF-8 BOM) — ผลลัพธ์หลักของ pipeline |
+| `ev_stations_th.geojson` | ข้อมูลสถานีชุดเดียวกันในรูปแบบ GeoJSON |
+| `evat.html` | หน้า HTML ของเว็บ EVAT EVSE Map ที่บันทึกไว้เพื่อศึกษาแหล่งข้อมูล |
+| `evat.js` | ไฟล์ JavaScript (bundle) ของเว็บ EVAT ที่บันทึกไว้เพื่อหา endpoint ข้อมูล |
+| `evat_operators.json` | รายชื่อผู้ให้บริการ (operator) จาก EVAT พร้อม URL โลโก้ |
+| `evat_stations.json` | ข้อมูลสถานีดิบที่ดึงจาก EVAT (ผลของ fetch_evat.py) |
+| `fetch_evat.py` | สคริปต์ดึงข้อมูลสถานี/ผู้ให้บริการจาก EVAT (Supabase REST) |
+| `map.html` | แผนที่ Leaflet แบบไฟล์เดียว แสดงสถานีจากข้อมูลที่รวบรวม |
+| `ocm.json` | ผลตอบกลับจาก Open Charge Map (ข้อความแจ้งว่าต้องใช้ API key — ไม่มีข้อมูล) |
+| `osm.json` | ผลตอบกลับจาก Overpass/OSM (หน้า 504 Gateway Time-out — ไม่มีข้อมูล) |
+| `ptt_count.json` | ผลตอบกลับการนับจำนวนจาก endpoint ของ PTT ที่ทดลองเรียก |
+| `region_counts.py` | นับจำนวนสถานีแยกตาม 6 ภาค จากจังหวัด |
+| `run3.sh` | สคริปต์ช่วยบน box: build web แล้วถ่ายภาพหน้าจอด้วย shoot3.py |
+| `run4.sh` | สคริปต์ช่วยบน box: build web, ถ่ายภาพ shoot3.py แล้ว build APK |
+| `run_all.sh` | สคริปต์ช่วยบน box: build web, ถ่ายภาพ shoot.py แล้ว build APK |
+| `sc.json` | ข้อมูลดิบ allSites จาก supercharge.info (ทั่วโลก; กรองเฉพาะไทยใน pipeline) |
+| `summary.md` | สรุปจำนวนสถานีต่อแบรนด์/ประเภท |
+
+### `api/` (2)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `app.html` | หน้าเว็บ Leaflet สาธิตที่ API ให้บริการที่ /app |
+| `server.py` | REST API (Python stdlib) ให้บริการข้อมูลสถานีจาก CSV |
+
+### `build_shots/` (26)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `01_default_map_only_no_pins.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: default map only no pins |
+| `02_dc_on_zoom_letter_pins.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: dc on zoom letter pins |
+| `03_ac_on_zoom.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: ac on zoom |
+| `04_dc_on_overview.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: dc on overview |
+| `06_ptt_lightblue_zoom.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: ptt lightblue zoom |
+| `07_ptt_lightblue_selected.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: ptt lightblue selected |
+| `08_pea_purple_selected.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: pea purple selected |
+| `09_route_dc_zoomed_out.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: route dc zoomed out |
+| `10_route_dc_zoomed_in.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: route dc zoomed in |
+| `11_dc_ac_all_brands_zoomed_out.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: dc ac all brands zoomed out |
+| `12_dc_ac_all_brands_zoomed_in.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: dc ac all brands zoomed in |
+| `13_unique_labels.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: unique labels |
+| `15_spark_sp.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: spark sp |
+| `16_thailand_overview.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: thailand overview |
+| `17_region_north.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: region north |
+| `18_region_central.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: region central |
+| `19_region_northeast.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: region northeast |
+| `20_region_south.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: region south |
+| `21_region_east.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: region east |
+| `22_region_west.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: region west |
+| `23_route_search_form.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: route search form |
+| `24_navigate_from_my_location.png` | ภาพหน้าจอแอปที่ใช้ในคู่มือ: navigate from my location |
+| `shoot.py` | สคริปต์ Playwright ถ่ายภาพ 13 และ 15 (ป้ายตัวอักษร, Spark) |
+| `shoot2.py` | สคริปต์ Playwright ถ่ายภาพ 10 และ 12 (เส้นทาง, ทุกแบรนด์) |
+| `shoot3.py` | สคริปต์ Playwright ถ่ายภาพ 16–22 (ทั้งประเทศและรายภาค) |
+| `shoot4.py` | สคริปต์ Playwright ถ่ายภาพ 23–24 (ฟอร์มค้นเส้นทาง, นำทางจากตำแหน่งฉัน) |
+
+### `colors/` (2)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `c.sh` | สคริปต์ดึงหน้าเว็บแบรนด์เพื่อหาสีหลัก (theme color) |
+| `out.txt` | ผลลัพธ์สีที่พบจาก c.sh |
+
+### `design_refs/` (10)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `01M60Z9GTXRGD74K3SMBQ4XGBS.jpg` | ภาพอ้างอิงการออกแบบ (แอป PugEV/Tesla Find Us) |
+| `01M60Z9MZQPPZXAXRGFYRSFY89.jpg` | ภาพอ้างอิงการออกแบบ (แอป PugEV/Tesla Find Us) |
+| `01M60Z9Q3050PJ0AGZZ74FGRZ6.jpg` | ภาพอ้างอิงการออกแบบ (แอป PugEV/Tesla Find Us) |
+| `01M60Z9S1PTMRDX92G0N1T6W53.jpg` | ภาพอ้างอิงการออกแบบ (แอป PugEV/Tesla Find Us) |
+| `01M60Z9V8VA6CDN3N48HABC11S.jpg` | ภาพอ้างอิงการออกแบบ (แอป PugEV/Tesla Find Us) |
+| `01M60Z9XB8ZETZBQC3MGNMGSB8.jpg` | ภาพอ้างอิงการออกแบบ (แอป PugEV/Tesla Find Us) |
+| `01M60Z9ZDF63M2T4DKS8APJQTQ.jpg` | ภาพอ้างอิงการออกแบบ (แอป PugEV/Tesla Find Us) |
+| `tesla_detail.jpg` | ภาพอ้างอิงการออกแบบ (แอป PugEV/Tesla Find Us) |
+| `tesla_map1.jpg` | ภาพอ้างอิงการออกแบบ (แอป PugEV/Tesla Find Us) |
+| `tesla_map2.jpg` | ภาพอ้างอิงการออกแบบ (แอป PugEV/Tesla Find Us) |
+
+### `docs/` (5)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `TECHNICAL.md` | เอกสารเทคนิค (ไฟล์นี้) |
+| `TECHNICAL.pdf` | เอกสารเทคนิคฉบับ PDF |
+| `USER_MANUAL.md` | คู่มือผู้ใช้: ติดตั้ง ใช้งาน และ build ใหม่ |
+| `USER_MANUAL.pdf` | คู่มือผู้ใช้ฉบับ PDF |
+| `make_pdf.py` | แปลง TECHNICAL.md / USER_MANUAL.md เป็น PDF (markdown + Playwright/Chrome) |
+
+### `flutter_app/` (6)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `.gitignore` | ไฟล์ ignore มาตรฐานของ Flutter |
+| `.metadata` | ข้อมูลเวอร์ชัน/แพลตฟอร์มที่ Flutter สร้าง (ใช้ตอน migrate) |
+| `README.md` | README ของแอป Flutter |
+| `analysis_options.yaml` | กฎ lint/analyzer ของ Dart |
+| `pubspec.lock` | ล็อกเวอร์ชันแพ็กเกจ Dart |
+| `pubspec.yaml` | นิยามแอป: แพ็กเกจที่ใช้ (flutter_map ฯลฯ) และ assets |
+
+### `flutter_app/android/` (4)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `.gitignore` | ignore ของโปรเจกต์ Android |
+| `build.gradle.kts` | ตั้งค่า Gradle ระดับโปรเจกต์ Android |
+| `gradle.properties` | คุณสมบัติ Gradle (หน่วยความจำ JVM, AndroidX) |
+| `settings.gradle.kts` | ตั้งค่าปลั๊กอิน/โมดูล Gradle |
+
+### `flutter_app/android/app/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `build.gradle.kts` | ตั้งค่า build แอป Android (applicationId, SDK, signing) |
+
+### `flutter_app/android/app/src/debug/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `AndroidManifest.xml` | manifest เพิ่มเติมสำหรับ debug |
+
+### `flutter_app/android/app/src/main/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `AndroidManifest.xml` | manifest หลัก: ชื่อแอป สิทธิ์ (อินเทอร์เน็ต/ตำแหน่ง) |
+
+### `flutter_app/android/app/src/main/kotlin/th/ev/ev_th_map/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `MainActivity.kt` | Activity หลักของ Android (โฮสต์ Flutter) |
+
+### `flutter_app/android/app/src/main/res/drawable/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `launch_background.xml` | พื้นหลังหน้าจอเปิดแอป Android |
+
+### `flutter_app/android/app/src/main/res/drawable-v21/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `launch_background.xml` | พื้นหลังหน้าจอเปิดแอป Android |
+
+### `flutter_app/android/app/src/main/res/mipmap-hdpi/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `ic_launcher.png` | ไอคอน launcher Android (แต่ละความละเอียด) |
+
+### `flutter_app/android/app/src/main/res/mipmap-mdpi/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `ic_launcher.png` | ไอคอน launcher Android (แต่ละความละเอียด) |
+
+### `flutter_app/android/app/src/main/res/mipmap-xhdpi/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `ic_launcher.png` | ไอคอน launcher Android (แต่ละความละเอียด) |
+
+### `flutter_app/android/app/src/main/res/mipmap-xxhdpi/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `ic_launcher.png` | ไอคอน launcher Android (แต่ละความละเอียด) |
+
+### `flutter_app/android/app/src/main/res/mipmap-xxxhdpi/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `ic_launcher.png` | ไอคอน launcher Android (แต่ละความละเอียด) |
+
+### `flutter_app/android/app/src/main/res/values/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `styles.xml` | ธีม/สไตล์ Android (โหมดปกติ/กลางคืน) |
+
+### `flutter_app/android/app/src/main/res/values-night/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `styles.xml` | ธีม/สไตล์ Android (โหมดปกติ/กลางคืน) |
+
+### `flutter_app/android/app/src/profile/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `AndroidManifest.xml` | manifest เพิ่มเติมสำหรับ profile |
+
+### `flutter_app/android/gradle/wrapper/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `gradle-wrapper.properties` | เวอร์ชัน Gradle wrapper |
+
+### `flutter_app/assets/` (2)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `regions.json` | เส้นขอบเขต 6 ภาค (จาก geoBoundaries, ODbL) ที่แอปวาดซ้อน |
+| `stations.json` | ข้อมูลสถานีที่ฝังในแอป |
+
+### `flutter_app/ios/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `.gitignore` | ignore ของโปรเจกต์ iOS |
+
+### `flutter_app/ios/Flutter/` (3)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `AppFrameworkInfo.plist` | ค่าคอนฟิก build ของ Flutter สำหรับ iOS |
+| `Debug.xcconfig` | ค่าคอนฟิก build ของ Flutter สำหรับ iOS |
+| `Release.xcconfig` | ค่าคอนฟิก build ของ Flutter สำหรับ iOS |
+
+### `flutter_app/ios/Runner/` (4)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `AppDelegate.swift` | จุดเริ่มแอป iOS (ลงทะเบียนปลั๊กอิน) |
+| `Info.plist` | ตั้งค่าแอป iOS (ชื่อ, ข้อความขอสิทธิ์ตำแหน่ง) |
+| `Runner-Bridging-Header.h` | bridging header Swift/Obj-C |
+| `SceneDelegate.swift` | จัดการ scene ของแอป iOS |
+
+### `flutter_app/ios/Runner.xcodeproj/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `project.pbxproj` | ไฟล์โปรเจกต์ Xcode |
+
+### `flutter_app/ios/Runner.xcodeproj/project.xcworkspace/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `contents.xcworkspacedata` | ไฟล์ workspace/scheme ของ Xcode (Flutter สร้าง) |
+
+### `flutter_app/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/` (2)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `IDEWorkspaceChecks.plist` | ไฟล์ workspace/scheme ของ Xcode (Flutter สร้าง) |
+| `WorkspaceSettings.xcsettings` | ไฟล์ workspace/scheme ของ Xcode (Flutter สร้าง) |
+
+### `flutter_app/ios/Runner.xcodeproj/xcshareddata/xcschemes/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `Runner.xcscheme` | ไฟล์ workspace/scheme ของ Xcode (Flutter สร้าง) |
+
+### `flutter_app/ios/Runner.xcworkspace/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `contents.xcworkspacedata` | ไฟล์ workspace/scheme ของ Xcode (Flutter สร้าง) |
+
+### `flutter_app/ios/Runner.xcworkspace/xcshareddata/` (2)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `IDEWorkspaceChecks.plist` | ไฟล์ workspace/scheme ของ Xcode (Flutter สร้าง) |
+| `WorkspaceSettings.xcsettings` | ไฟล์ workspace/scheme ของ Xcode (Flutter สร้าง) |
+
+### `flutter_app/ios/Runner/Assets.xcassets/AppIcon.appiconset/` (16)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `Contents.json` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+| `Icon-App-1024x1024@1x.png` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+| `Icon-App-20x20@1x.png` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+| `Icon-App-20x20@2x.png` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+| `Icon-App-20x20@3x.png` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+| `Icon-App-29x29@1x.png` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+| `Icon-App-29x29@2x.png` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+| `Icon-App-29x29@3x.png` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+| `Icon-App-40x40@1x.png` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+| `Icon-App-40x40@2x.png` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+| `Icon-App-40x40@3x.png` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+| `Icon-App-60x60@2x.png` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+| `Icon-App-60x60@3x.png` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+| `Icon-App-76x76@1x.png` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+| `Icon-App-76x76@2x.png` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+| `Icon-App-83.5x83.5@2x.png` | ไอคอนแอป iOS (แต่ละขนาด) / ดัชนี Contents.json |
+
+### `flutter_app/ios/Runner/Assets.xcassets/LaunchImage.imageset/` (5)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `Contents.json` | ภาพหน้าจอเปิดแอป iOS / ดัชนี |
+| `LaunchImage.png` | ภาพหน้าจอเปิดแอป iOS / ดัชนี |
+| `LaunchImage@2x.png` | ภาพหน้าจอเปิดแอป iOS / ดัชนี |
+| `LaunchImage@3x.png` | ภาพหน้าจอเปิดแอป iOS / ดัชนี |
+| `README.md` | ภาพหน้าจอเปิดแอป iOS / ดัชนี |
+
+### `flutter_app/ios/Runner/Base.lproj/` (2)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `LaunchScreen.storyboard` | storyboard ของ iOS (หน้าเปิด/หน้าหลัก) |
+| `Main.storyboard` | storyboard ของ iOS (หน้าเปิด/หน้าหลัก) |
+
+### `flutter_app/ios/RunnerTests/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `RunnerTests.swift` | เทมเพลต unit test ของ iOS |
+
+### `flutter_app/lib/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `main.dart` | ซอร์สหลักของแอป: แผนที่, หมุด, ปุ่ม DC/AC/ภาค, ค้นหา, เส้นทาง |
+
+### `flutter_app/web/` (3)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `favicon.png` | ไอคอนแท็บเบราว์เซอร์ |
+| `index.html` | หน้า HTML เริ่มต้นของเวอร์ชันเว็บ |
+| `manifest.json` | Web app manifest (PWA: ชื่อ ไอคอน สี) |
+
+### `flutter_app/web/icons/` (4)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `Icon-192.png` | ไอคอน PWA ของเวอร์ชันเว็บ |
+| `Icon-512.png` | ไอคอน PWA ของเวอร์ชันเว็บ |
+| `Icon-maskable-192.png` | ไอคอน PWA ของเวอร์ชันเว็บ |
+| `Icon-maskable-512.png` | ไอคอน PWA ของเวอร์ชันเว็บ |
+
+### `flutter_app/windows/` (2)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `.gitignore` | ignore ของโปรเจกต์ Windows |
+| `CMakeLists.txt` | CMake ระดับบนของแอป Windows (ชื่อ exe = ev_th_map) |
+
+### `flutter_app/windows/flutter/` (4)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `CMakeLists.txt` | ไฟล์ที่ Flutter สร้าง: ลงทะเบียนปลั๊กอิน / CMake ของ engine |
+| `generated_plugin_registrant.cc` | ไฟล์ที่ Flutter สร้าง: ลงทะเบียนปลั๊กอิน / CMake ของ engine |
+| `generated_plugin_registrant.h` | ไฟล์ที่ Flutter สร้าง: ลงทะเบียนปลั๊กอิน / CMake ของ engine |
+| `generated_plugins.cmake` | ไฟล์ที่ Flutter สร้าง: ลงทะเบียนปลั๊กอิน / CMake ของ engine |
+
+### `flutter_app/windows/runner/` (11)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `CMakeLists.txt` | CMake ของ runner (ซอร์ส C++) |
+| `Runner.rc` | resource: ไอคอน, ข้อมูลเวอร์ชัน |
+| `flutter_window.cpp` | โค้ด C++ ของหน้าต่าง Win32 ที่โฮสต์ Flutter (เทมเพลต) |
+| `flutter_window.h` | โค้ด C++ ของหน้าต่าง Win32 ที่โฮสต์ Flutter (เทมเพลต) |
+| `main.cpp` | จุดเริ่มโปรแกรม Windows (wWinMain) |
+| `resource.h` | ค่าคงที่ resource |
+| `runner.exe.manifest` | manifest ของ exe (DPI awareness) |
+| `utils.cpp` | โค้ด C++ ของหน้าต่าง Win32 ที่โฮสต์ Flutter (เทมเพลต) |
+| `utils.h` | โค้ด C++ ของหน้าต่าง Win32 ที่โฮสต์ Flutter (เทมเพลต) |
+| `win32_window.cpp` | โค้ด C++ ของหน้าต่าง Win32 ที่โฮสต์ Flutter (เทมเพลต) |
+| `win32_window.h` | โค้ด C++ ของหน้าต่าง Win32 ที่โฮสต์ Flutter (เทมเพลต) |
+
+### `flutter_app/windows/runner/resources/` (1)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `app_icon.ico` | ไอคอนแอป Windows |
+
+### `mockups/` (8)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `01_map_home.png` | ภาพ mockup UI: map home |
+| `02_search.png` | ภาพ mockup UI: search |
+| `03_route_planner.png` | ภาพ mockup UI: route planner |
+| `04_filters_panel.png` | ภาพ mockup UI: filters panel |
+| `05_station_details.png` | ภาพ mockup UI: station details |
+| `06_provider_api_info.png` | ภาพ mockup UI: provider api info |
+| `07_desktop_map.png` | ภาพ mockup UI: desktop map |
+| `08_dark_map.png` | ภาพ mockup UI: dark map |
+
+### `mockups/src/` (12)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `01.html` | ซอร์ส HTML ของ mockup หน้าจอ 01 |
+| `02.html` | ซอร์ส HTML ของ mockup หน้าจอ 02 |
+| `03.html` | ซอร์ส HTML ของ mockup หน้าจอ 03 |
+| `04.html` | ซอร์ส HTML ของ mockup หน้าจอ 04 |
+| `05.html` | ซอร์ส HTML ของ mockup หน้าจอ 05 |
+| `06.html` | ซอร์ส HTML ของ mockup หน้าจอ 06 |
+| `07.html` | ซอร์ส HTML ของ mockup หน้าจอ 07 |
+| `08.html` | ซอร์ส HTML ของ mockup หน้าจอ 08 |
+| `base.css` | สไตล์ร่วมของ mockup |
+| `base.js` | สคริปต์ร่วมของ mockup (วาดแผนที่/หมุด) |
+| `data.js` | ข้อมูลสถานีตัวอย่างสำหรับ mockup |
+| `data_all.json` | ข้อมูลสถานีทั้งหมดสำหรับ mockup |
+
+### `regions/` (3)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `adm1.geojson` | ขอบเขตจังหวัด (ADM1) ของไทยจาก geoBoundaries |
+| `build_regions.py` | รวมจังหวัดเป็น 6 ภาค แล้วเขียน assets/regions.json |
+| `meta.json` | ข้อมูลเมตา/สัญญาอนุญาตของชุดข้อมูล geoBoundaries |
+
+### `scripts/` (11)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `_common.ps1` | ฟังก์ชันร่วม (PowerShell): หา flutter_app, ตรวจ flutter, pub get |
+| `_common.sh` | ฟังก์ชันร่วม (bash): หา flutter_app, ตรวจ flutter, pub get |
+| `build_all.ps1` | build Windows + Web + Android บน Windows |
+| `build_all.sh` | build Web + Android (+ iOS บน macOS) |
+| `build_android.ps1` | build APK (Windows) |
+| `build_android.sh` | build APK (Linux/macOS) |
+| `build_ios.sh` | build iOS IPA บน macOS (ยังไม่ทดสอบ) |
+| `build_web.ps1` | build เว็บ (Windows) |
+| `build_web.sh` | build เว็บ (Linux/macOS) |
+| `build_windows.bat` | ตัวเรียก build_windows.ps1 แบบดับเบิลคลิก |
+| `build_windows.ps1` | build Windows Release แล้วคัดลอก exe/DLL/data ไปรากโปรเจกต์ |
+
+### ไฟล์ที่ไม่ได้อยู่ใน git
+
+- **ไฟล์ Windows Release** อยู่ที่รากของ `C:\Users\anuso\source\ev_stations` บนเครื่อง ThinkingMachine: `ev_th_map.exe`, `flutter_windows.dll`, `geolocator_windows_plugin.dll`, `url_launcher_windows_plugin.dll` และโฟลเดอร์ `data\` (12 ไฟล์) รวม 16 ไฟล์ ไม่ถูก commit (ignore ด้วย `/ev_th_map.exe`, `/*.dll`, `/data/`) สร้างใหม่ได้ด้วย `scripts/build_windows.ps1`
+- **ผลลัพธ์ build ที่สร้างใหม่ได้** (ไม่เก็บใน git): `flutter_app/build/` (เว็บ, APK, Windows), `flutter_app/.dart_tool/`, `flutter_app/android/.gradle/`, `.flutter-plugins*` และ `.plugin_symlinks` ใน `ephemeral/`, `ios/Pods/`, `android/local.properties`, ไฟล์ `*.log` และ `*.zip`
