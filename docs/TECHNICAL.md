@@ -1,6 +1,6 @@
 # เอกสารทางเทคนิค — แผนที่สถานีชาร์จ EV ทั่วประเทศไทย
 
-ปรับปรุงล่าสุด: 28 ต.ค. 2026 (เวลาไทย) · repo git: `main`
+ปรับปรุงล่าสุด: 30 ต.ค. 2026 (เวลาไทย) · repo git: `main`
 
 ## 1. ภาพรวมสถาปัตยกรรม
 
@@ -171,13 +171,78 @@ flowchart TD
 | ตะวันตก | 275 |
 | จัดภาคไม่ได้ (ลาว 3, ไม่มีจังหวัด 3, "กระทุ่มราย" 1) | 7 |
 
-## 3. ตำแหน่งไฟล์ซอร์ส
+## 3. ตำแหน่งไฟล์ซอร์สและเครื่องมือ
 
-- บน box: `/workspace/ev_stations` (ลิงก์เดิม `/workspace/ev_stations_th` เป็น symlink)
-- บน Windows ("Thinking Machine"): `C:\Users\anuso\source\ev_stations`
-  - exe ที่ build แล้ว: `C:\Users\anuso\source\ev_stations\flutter_app\build\windows\x64\runner\Release\ev_th_map.exe`
-  - หลังรัน `scripts\build_windows.bat` จะมีสำเนาที่ราก: `C:\Users\anuso\source\ev_stations\ev_th_map.exe` (+ `*.dll`, `data\`)
-- Flutter SDK บน Windows: `C:\src\flutter` · Visual Studio Community 2026
+### 3.1 เครื่อง build หลัก: ThinkingMachine (Windows เนทีฟ)
+ตั้งแต่ 30 ต.ค. 2026 เครื่องมือ build ทั้งหมดรันบน Windows เนทีฟที่ ThinkingMachine (ไม่ใช้ WSL)
+
+| รายการ | Path / เวอร์ชัน |
+|---|---|
+| ซอร์ส (git repo) | `C:\Users\anuso\source\ev_stations` |
+| Flutter SDK | `C:\src\flutter` — Flutter 3.47.8 stable, Dart 3.13.7 |
+| Android Studio | `C:\devx\Android\Android Studio` (2023.1) |
+| JDK (JBR ที่มากับ Android Studio) | `C:\devx\Android\Android Studio\jbr` — OpenJDK 17.0.7 |
+| Android SDK | `C:\Users\anuso\AppData\Local\Android\Sdk` |
+| ├ cmdline-tools | `cmdline-tools\latest` (12.0) |
+| ├ platform-tools | 37.0.1 |
+| ├ platforms | android-35, android-36 |
+| ├ build-tools | 35.0.0, 36.0.0 |
+| └ NDK | `ndk\28.2.13676358` |
+| Visual Studio | Community 2026 (18.11.3) + Windows SDK 10.0.26100.0 |
+| APK ที่ได้ | `C:\Users\anuso\source\ev_stations\flutter_app\build\app\outputs\flutter-apk\app-release.apk` (49.9 MB) |
+| exe ที่ได้ | `flutter_app\build\windows\x64\runner\Release\ev_th_map.exe` และสำเนาที่ราก `C:\Users\anuso\source\ev_stations\ev_th_map.exe` (อยู่ร่วมกับไฟล์จาก Release รวม 23 ไฟล์: `*.dll`, `data\`) |
+
+**Environment variables (ระดับ User)**
+- `ANDROID_HOME` และ `ANDROID_SDK_ROOT` = `C:\Users\anuso\AppData\Local\Android\Sdk`
+- `JAVA_HOME` = `C:\devx\Android\Android Studio\jbr`
+- `PATH` เพิ่ม `C:\src\flutter\bin`, `%ANDROID_HOME%\platform-tools`, `%ANDROID_HOME%\cmdline-tools\latest\bin`
+
+`flutter doctor` บนเครื่องนี้: ไม่พบปัญหา (No issues found)
+
+### 3.2 ขั้นตอนติดตั้งบนเครื่อง Windows ใหม่
+1. ติดตั้ง Git for Windows
+2. ติดตั้ง Visual Studio Community (2022 ขึ้นไป; ที่ใช้คือ 2026) เลือก workload **"Desktop development with C++"** พร้อม Windows SDK (10.0.26100.0)
+3. ดาวน์โหลด Flutter SDK (stable) แตกไฟล์ไว้ที่ `C:\src\flutter`
+4. ติดตั้ง Android Studio (ที่ใช้คือ `C:\devx\Android\Android Studio`) เปิดครั้งแรกแล้วให้ติดตั้ง Android SDK ไปที่ `%LOCALAPPDATA%\Android\Sdk`
+5. ใน SDK Manager (หรือ `sdkmanager`) ติดตั้ง: `cmdline-tools;latest`, `platform-tools`, `platforms;android-35`, `platforms;android-36`, `build-tools;35.0.0`, `build-tools;36.0.0`, `ndk;28.2.13676358`
+6. ตั้ง environment variables ระดับ User (PowerShell):
+   ```
+   $sdk="$env:LOCALAPPDATA\Android\Sdk"; $jbr="C:\devx\Android\Android Studio\jbr"
+   [Environment]::SetEnvironmentVariable('ANDROID_HOME',$sdk,'User')
+   [Environment]::SetEnvironmentVariable('ANDROID_SDK_ROOT',$sdk,'User')
+   [Environment]::SetEnvironmentVariable('JAVA_HOME',$jbr,'User')
+   # เพิ่มใน PATH (User): C:\src\flutter\bin ; $sdk\platform-tools ; $sdk\cmdline-tools\latest\bin
+   ```
+7. เปิด terminal ใหม่ แล้วรัน
+   ```
+   flutter config --android-sdk "$env:LOCALAPPDATA\Android\Sdk" --jdk-dir "C:\devx\Android\Android Studio\jbr"
+   flutter doctor --android-licenses
+   flutter doctor
+   ```
+   ต้องไม่มีข้อผิดพลาด
+
+### 3.3 การ build บน ThinkingMachine
+**Android**
+```
+cd C:\Users\anuso\source\ev_stations\flutter_app
+del android\local.properties   # ถ้าคัดลอกมาจากเครื่องอื่น (path ของ Linux)
+flutter pub get                # สร้าง local.properties ใหม่
+flutter build apk --release    # ประมาณ 3 นาที
+```
+ผลลัพธ์: `flutter_app\build\app\outputs\flutter-apk\app-release.apk` (49.9 MB) หรือรัน `scripts\build_android.ps1`
+
+**Windows**
+```
+cd C:\Users\anuso\source\ev_stations\flutter_app
+rmdir /s /q build\windows      # เฉพาะเมื่อ CMake แจ้งว่า cache path ไม่ตรง (build ที่คัดลอกมา)
+flutter build windows --release   # ประมาณ 73 วินาที
+```
+คำเตือน "Nuget.exe not found" ไม่มีผลกับการ build ข้ามได้ จากนั้นคัดลอกเนื้อหา `build\windows\x64\runner\Release\` ไปที่รากโปรเจกต์ (สคริปต์ `scripts\build_windows.bat` / `.ps1` ทำให้อัตโนมัติ) ที่รากจะมี `ev_th_map.exe` อยู่ร่วมกับไฟล์จาก Release รวม 23 ไฟล์
+
+### 3.4 เครื่องสำรอง/เดิม: box (Linux)
+ใช้เป็นเครื่อง build ทางเลือก (legacy) สำหรับ Web และ Android
+- ซอร์ส: `/workspace/ev_stations` (ลิงก์เดิม `/workspace/ev_stations_th` เป็น symlink)
+- Flutter: `/home/box/sdk/flutter` (3.47.8) · Android SDK: `/home/box/sdk/android` (NDK 28.2)
 
 รายการไฟล์ (ไม่รวม `build/`, ไอคอนแอป, `design_refs/`, `mockups/src/`):
 
@@ -334,12 +399,14 @@ summary.md
 | `build_all.sh` | Linux / macOS | Web + Android (+ iOS ถ้าเป็น macOS) | – |
 | `_common.ps1` / `_common.sh` | – | ใช้ร่วม: หา `flutter_app/`, ตรวจว่ามี `flutter` (ลอง `C:\src\flutter\bin` หรือ `~/sdk/flutter/bin` ให้อัตโนมัติ), `flutter pub get` | – |
 
-ผลทดสอบบน box (Linux, 28 ต.ค. 2026): `build_web.sh` ✅ และ `build_android.sh` ✅ (exit 0) · สคริปต์ .ps1/.bat และ `build_ios.sh` ไม่ได้รันบน box
+เครื่อง build หลักคือ ThinkingMachine (Windows เนทีฟ) ใช้สคริปต์ `.ps1` / `.bat` · สคริปต์ `.sh` ใช้บน box (Linux, เครื่องสำรอง)
+
+ผลทดสอบ: บน ThinkingMachine (30 ต.ค. 2026) `flutter build apk --release` ✅ และ `flutter build windows --release` ✅ · บน box (28 ต.ค. 2026) `build_web.sh` ✅ และ `build_android.sh` ✅ · `build_ios.sh` ยังไม่ได้ทดสอบ
 
 **สิ่งที่ต้องมีก่อน**
 - ทุกระบบ: Flutter SDK (stable) ใน PATH, อินเทอร์เน็ต (pub get)
-- Windows desktop: Visual Studio 2022 ขึ้นไป + workload "Desktop development with C++"
-- Android: Android Studio / Android SDK + JDK 17, รัน `flutter doctor --android-licenses`
+- Windows desktop: Visual Studio 2022 ขึ้นไป + workload "Desktop development with C++" (ThinkingMachine: VS Community 2026)
+- Android: Android Studio / Android SDK + JDK 17 (ThinkingMachine: JBR ของ Android Studio), รัน `flutter doctor --android-licenses` · ถ้าคัดลอกซอร์สมาจากเครื่องอื่น ให้ลบ `flutter_app/android/local.properties` ก่อน (ดูหัวข้อ 3.2–3.3)
 - iOS: macOS + Xcode + CocoaPods + บัญชี Apple Developer สำหรับ signing
 - Web: เบราว์เซอร์ Chrome/Edge สำหรับ `flutter run -d chrome`
 

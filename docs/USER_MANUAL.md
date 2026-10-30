@@ -105,6 +105,12 @@
 
 ทุกสคริปต์จะตรวจว่ามี `flutter` หรือไม่ จากนั้นรัน `flutter pub get` แล้ว build แบบ release และพิมพ์ path ของไฟล์ที่ได้
 
+**เครื่องที่ใช้ build:** เครื่องหลักคือ ThinkingMachine (Windows เนทีฟ) ซึ่งติดตั้ง Flutter 3.47.8 (`C:\src\flutter`), Android Studio + Android SDK/NDK (`C:\Users\anuso\AppData\Local\Android\Sdk`) และ Visual Studio Community 2026 ไว้ครบ ใช้สคริปต์ `.bat` / `.ps1` ได้ทั้ง Android และ Windows ส่วนเครื่อง box (Linux) ยังใช้ build Web/Android ได้เป็นเครื่องสำรอง
+
+- Android บน ThinkingMachine ใช้เวลาประมาณ 3 นาที (APK 49.9 MB) ถ้าคัดลอกซอร์สมาจากเครื่องอื่น ให้ลบ `flutter_app\android\local.properties` ก่อน
+- Windows ใช้เวลาประมาณ 73 วินาที คำเตือน "Nuget.exe not found" ไม่เป็นปัญหา ถ้า CMake แจ้งว่า cache path ไม่ตรง ให้ลบ `flutter_app\build\windows` แล้ว build ใหม่
+- วิธีติดตั้งเครื่องมือบนเครื่อง Windows ใหม่ ดูหัวข้อ 3.2 ใน `docs/TECHNICAL.md`
+
 ---
 
 ## 4. สถาปัตยกรรมและข้อมูลตำแหน่ง (สรุป)
@@ -124,10 +130,13 @@
 รายละเอียดเพิ่มเติมอยู่ใน `docs/TECHNICAL.md`
 
 ## 5. ตำแหน่งไฟล์ต้นฉบับ
-- **Box:** `/workspace/ev_stations/`
+- **Box (Linux):** `/workspace/ev_stations/`
   - แอป: `flutter_app/lib/main.dart`
   - สคริปต์: `scripts/`
   - เอกสาร: `docs/`
   - ภาพหน้าจอ: `build_shots/`
-- **Windows:** `C:\Users\anuso\source\ev_stations\`
-  - ไฟล์ .exe หลังรันสคริปต์: `C:\Users\anuso\source\ev_stations\ev_th_map.exe`
+- **Windows (ThinkingMachine, เครื่อง build หลัก):** `C:\Users\anuso\source\ev_stations\` (git repo)
+  - ไฟล์ .exe หลังรันสคริปต์: `C:\Users\anuso\source\ev_stations\ev_th_map.exe` (อยู่ร่วมกับไฟล์จาก Release รวม 23 ไฟล์)
+  - APK: `C:\Users\anuso\source\ev_stations\flutter_app\build\app\outputs\flutter-apk\app-release.apk`
+  - เครื่องมือ: Flutter `C:\src\flutter` · Android SDK `C:\Users\anuso\AppData\Local\Android\Sdk` · Android Studio `C:\devx\Android\Android Studio`
+- **Box (Linux, เครื่องสำรอง):** Flutter `/home/box/sdk/flutter` · Android SDK `/home/box/sdk/android`
