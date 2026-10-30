@@ -1,0 +1,27 @@
+flowchart TD
+  A([ผู้ใช้เปิดแอป]) --> B["main() → runApp → Home"]
+  B --> C["initState(): โหลด assets/regions.json<br/>และ assets/stations.json → List&lt;St&gt;"]
+  C --> D{"มี query ใน Uri.base?<br/>(มีผลเฉพาะเว็บ)"}
+  D -- "type / view / select / from+to" --> D2["ตั้ง DC/AC, ย้ายกล้อง,<br/>เปิด details/navigate หรือ findRoute"]
+  D -- ไม่มี --> E
+  D2 --> E["แผนที่ฐาน OSM + เส้น 6 ภาค<br/>ยังไม่มีหมุด (DC/AC ปิด)"]
+  E --> F["ผู้ใช้กดปุ่ม DC / AC"]
+  F --> G["pass(): กรองสถานีตาม DC/AC"]
+  G --> H["MarkerClusterLayer:<br/>หมุดสีแบรนด์ + ตัวย่อ, รวมกลุ่ม"]
+  E --> R["โหมดเส้นทาง: กรอกต้นทาง/ปลายทาง"]
+  R --> R1["findRoute(): Nominatim แปลงชื่อเป็นพิกัด"]
+  R1 --> R2["OSRM ขอเส้นทาง"]
+  R2 --> R3["กรองสถานีห่างเส้นทาง ≤ 5 กม.<br/>เรียงตามระยะ (ผ่าน pass())"]
+  R3 --> R4["รายการสถานี + แบ่งช่วง<br/>ทุกช่วง / ต้น / กลาง / ปลาย"]
+  H --> I["กดหมุด"]
+  R4 --> I
+  I --> J["details(): animateTo กล้อง<br/>→ bottom sheet รายละเอียด"]
+  J -- นำทาง --> K["navigate(): Geolocator<br/>ตรวจ/ขอสิทธิ์ตำแหน่ง"]
+  K -- ไม่อนุญาต --> K2["แสดง 'นำทางไม่สำเร็จ'"]
+  K -- อนุญาต --> L["getCurrentPosition → OSRM"]
+  L --> M["วาดเส้นนำทาง + ระยะทาง (กม.)<br/>และเวลา (นาที)"]
+  J -- Google Maps --> N["url_launcher: launchUrl<br/>(externalApplication)"]
+  M --> Z([ปิดแถบนำทาง / ปิดแอป<br/>จบการใช้งาน])
+  N --> Z
+  K2 --> Z
+  J -- ปิด sheet --> E

@@ -65,6 +65,52 @@
 | `regions/build_regions.py` | รวมขอบเขตจังหวัด → 6 ภาค (shapely `unary_union`, simplify 0.01°) → `assets/regions.json` |
 | `build_shots/shoot*.py` | ถ่ายภาพหน้าจอเว็บด้วย Playwright (Chrome headless) |
 
+### 1.4 โฟลว์การทำงานของโปรแกรม
+
+ไดอะแกรมนี้สรุปจาก `flutter_app/lib/main.dart` ตั้งแต่เปิดแอปจนจบการใช้งาน โค้ดชุดเดียวใช้กับทุกแพลตฟอร์ม โฟลว์จึงเหมือนกัน ต่างกันเฉพาะจุดที่ระบุในตารางด้านล่าง
+
+```mermaid
+flowchart TD
+  A([ผู้ใช้เปิดแอป]) --> B["main() → runApp → Home"]
+  B --> C["initState(): โหลด assets/regions.json<br/>และ assets/stations.json → List&lt;St&gt;"]
+  C --> D{"มี query ใน Uri.base?<br/>(มีผลเฉพาะเว็บ)"}
+  D -- "type / view / select / from+to" --> D2["ตั้ง DC/AC, ย้ายกล้อง,<br/>เปิด details/navigate หรือ findRoute"]
+  D -- ไม่มี --> E
+  D2 --> E["แผนที่ฐาน OSM + เส้น 6 ภาค<br/>ยังไม่มีหมุด (DC/AC ปิด)"]
+  E --> F["ผู้ใช้กดปุ่ม DC / AC"]
+  F --> G["pass(): กรองสถานีตาม DC/AC"]
+  G --> H["MarkerClusterLayer:<br/>หมุดสีแบรนด์ + ตัวย่อ, รวมกลุ่ม"]
+  E --> R["โหมดเส้นทาง: กรอกต้นทาง/ปลายทาง"]
+  R --> R1["findRoute(): Nominatim แปลงชื่อเป็นพิกัด"]
+  R1 --> R2["OSRM ขอเส้นทาง"]
+  R2 --> R3["กรองสถานีห่างเส้นทาง ≤ 5 กม.<br/>เรียงตามระยะ (ผ่าน pass())"]
+  R3 --> R4["รายการสถานี + แบ่งช่วง<br/>ทุกช่วง / ต้น / กลาง / ปลาย"]
+  H --> I["กดหมุด"]
+  R4 --> I
+  I --> J["details(): animateTo กล้อง<br/>→ bottom sheet รายละเอียด"]
+  J -- นำทาง --> K["navigate(): Geolocator<br/>ตรวจ/ขอสิทธิ์ตำแหน่ง"]
+  K -- ไม่อนุญาต --> K2["แสดง 'นำทางไม่สำเร็จ'"]
+  K -- อนุญาต --> L["getCurrentPosition → OSRM"]
+  L --> M["วาดเส้นนำทาง + ระยะทาง (กม.)<br/>และเวลา (นาที)"]
+  J -- Google Maps --> N["url_launcher: launchUrl<br/>(externalApplication)"]
+  M --> Z([ปิดแถบนำทาง / ปิดแอป<br/>จบการใช้งาน])
+  N --> Z
+  K2 --> Z
+  J -- ปิด sheet --> E
+```
+
+![โฟลว์การทำงานของโปรแกรม](img/program_flow.png)
+
+ภาพ PNG สร้างจาก `docs/img/program_flow.mmd` ด้วย mermaid-cli (`mmdc`)
+
+**ความต่างระหว่างแพลตฟอร์ม (ตรวจจากโค้ดและไฟล์ build จริง)**
+
+| จุด | เว็บ | Android | Windows |
+|---|---|---|---|
+| Deep link (`Uri.base.queryParameters`) | ใช้ได้ (อ่าน query ของ URL) | ไม่มี query (Uri.base ไม่ใช่ URL หน้าเว็บ) จึงข้ามขั้นนี้ | เช่นเดียวกับ Android |
+| สิทธิ์ตำแหน่ง (`Geolocator.checkPermission/requestPermission`) | เบราว์เซอร์ถามสิทธิ์ | ขอสิทธิ์ขณะรันตาม `ACCESS_FINE/COARSE_LOCATION` ใน AndroidManifest | ใช้การตั้งค่าตำแหน่งของ Windows (ปลั๊กอิน geolocator_windows) |
+| ปุ่ม Google Maps (`launchUrl`, `externalApplication`) | เปิดแท็บ/หน้าต่างใหม่ | เปิดแอปหรือเบราว์เซอร์ที่รองรับลิงก์ | เปิดเบราว์เซอร์เริ่มต้น |
+
 ## 2. ข้อมูลตำแหน่ง
 
 ### 2.1 แหล่งข้อมูล
