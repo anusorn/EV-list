@@ -422,7 +422,7 @@ summary.md
 
 ## ภาคผนวก: รายการไฟล์ทั้งหมดในโปรเจกต์
 
-รายการไฟล์ทั้งหมดที่ git ติดตาม (`git ls-files`) จำนวน **194 ไฟล์** จัดตามโฟลเดอร์ พร้อมคำอธิบายสั้นๆ ไฟล์ boilerplate ของแพลตฟอร์ม Flutter และไอคอน PNG ใช้คำอธิบายร่วมกันได้ แต่ยังแสดงชื่อทุกไฟล์
+รายการไฟล์ทั้งหมดที่ git ติดตาม (`git ls-files`) จำนวน **198 ไฟล์** จัดตามโฟลเดอร์ พร้อมคำอธิบายสั้นๆ ไฟล์ boilerplate ของแพลตฟอร์ม Flutter และไอคอน PNG ใช้คำอธิบายร่วมกันได้ แต่ยังแสดงชื่อทุกไฟล์
 
 
 ### ราก (`/`) (22)
@@ -512,7 +512,7 @@ summary.md
 | `tesla_map1.jpg` | ภาพอ้างอิงการออกแบบ (แอป PugEV/Tesla Find Us) |
 | `tesla_map2.jpg` | ภาพอ้างอิงการออกแบบ (แอป PugEV/Tesla Find Us) |
 
-### `docs/` (5)
+### `docs/` (7)
 
 | ไฟล์ | คำอธิบาย |
 |---|---|
@@ -520,7 +520,16 @@ summary.md
 | `TECHNICAL.pdf` | เอกสารเทคนิคฉบับ PDF |
 | `USER_MANUAL.md` | คู่มือผู้ใช้: ติดตั้ง ใช้งาน และ build ใหม่ |
 | `USER_MANUAL.pdf` | คู่มือผู้ใช้ฉบับ PDF |
-| `make_pdf.py` | แปลง TECHNICAL.md / USER_MANUAL.md เป็น PDF (markdown + Playwright/Chrome) |
+| `DATA_SOURCES.md` | แหล่งข้อมูลตำแหน่งสถานีรายแบรนด์ (EVAT, supercharge.info), endpoint, จำนวนสถานี, ขอบเขตภาค และบริการแผนที่ พร้อมสัญญาอนุญาต |
+| `DATA_SOURCES.pdf` | เอกสารแหล่งข้อมูลฉบับ PDF |
+| `make_pdf.py` | แปลง TECHNICAL.md / USER_MANUAL.md / DATA_SOURCES.md เป็น PDF (markdown + Playwright/Chrome) |
+
+### `docs/img/` (2)
+
+| ไฟล์ | คำอธิบาย |
+|---|---|
+| `program_flow.mmd` | ซอร์ส mermaid ของไดอะแกรมโฟลว์โปรแกรม (หมวด 1.4) |
+| `program_flow.png` | ภาพไดอะแกรมโฟลว์โปรแกรมที่ render แล้ว ใช้ใน PDF |
 
 ### `flutter_app/` (6)
 
