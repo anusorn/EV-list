@@ -15,6 +15,7 @@ import 'package:dio_cache_interceptor_file_store/dio_cache_interceptor_file_stor
 import 'package:flutter_map_cache/flutter_map_cache.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'place_input.dart';
 
 const cream = Color(0xFFF1EEE7), card = Color(0xFFFFFBF3), tan = Color(0xFFB08968), sage = Color(0xFF6E9A62),
     orange = Color(0xFFE07A3F), ink = Color(0xFF2B2620), muted = Color(0xFF7A7166), routeBlue = Color(0xFF2F6BFF);
@@ -138,6 +139,35 @@ Future<http.Response> appGet(Uri uri, {bool nominatim = false}) async {
   return http.get(uri, headers: appHttpHeaders);
 }
 
+const mapsRedirectError = 'ไม่สามารถเปิดลิงก์ Google Maps ได้ กรุณาลองใหม่หรือวางพิกัดโดยตรง';
+
+/// Follows HTTP redirects for a user-pasted short Google Maps link. No API key.
+Future<String> resolveMapsRedirects(String url, {int maxHops = 8}) async {
+  var current = Uri.parse(ensureUrlScheme(url.trim()));
+  final client = http.Client();
+  try {
+    for (var i = 0; i < maxHops; i++) {
+      if (current.scheme != 'http' && current.scheme != 'https') break;
+      final req = http.Request('GET', current)
+        ..followRedirects = false
+        ..headers['User-Agent'] = appUserAgent
+        ..headers['Accept-Language'] = 'th,en'
+        ..headers['Accept'] = 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8';
+      final resp = await client.send(req).timeout(const Duration(seconds: 10));
+      await resp.stream.drain().timeout(const Duration(seconds: 10));
+      final loc = resp.headers['location'];
+      if (loc != null && loc.isNotEmpty && resp.statusCode >= 300 && resp.statusCode < 400) {
+        current = current.resolve(loc);
+        continue;
+      }
+      break;
+    }
+    return current.toString();
+  } finally {
+    client.close();
+  }
+}
+
 
 const currentLocLabel = 'ตำแหน่งปัจจุบัน';
 const histLimit = 10;
@@ -224,6 +254,62 @@ class _Home extends State<Home> {
     final l = jsonDecode(r.body);
     if (l is! List) throw 'ค้นหาตำแหน่งไม่สำเร็จ กรุณาลองใหม่ภายหลัง';
     return l.isEmpty ? null : LatLng(double.parse(l[0]['lat']), double.parse(l[0]['lon']));
+  }
+
+  Future<String?> reverseGeo(LatLng ll) async {
+    final uri = Uri.parse(
+        'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${ll.latitude}&lon=${ll.longitude}');
+    final r = await appGet(uri, nominatim: true);
+    if (r.statusCode != 200 || !_isJsonResponse(r)) return null;
+    final body = jsonDecode(r.body);
+    if (body is! Map) return null;
+    final name = body['display_name'];
+    if (name is String && name.trim().isNotEmpty) return name.trim();
+    return null;
+  }
+
+  Future<LatLng> applyParsedCoords(bool isFrom, ParsedCoords coords) async {
+    final ll = LatLng(coords.lat, coords.lng);
+    var name = formatCoordLabel(coords.lat, coords.lng);
+    try {
+      final found = await reverseGeo(ll);
+      if (found != null && found.isNotEmpty) name = found;
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        if (isFrom) {
+          fromC.text = name;
+          fromLl = ll;
+          fromIsCurrent = false;
+        } else {
+          toC.text = name;
+          toLl = ll;
+          toIsCurrent = false;
+        }
+      });
+    }
+    await addHistory(isFrom, SavedPlace(name, ll.latitude, ll.longitude));
+    return ll;
+  }
+
+  Future<LatLng> resolveMapsOrCoords(bool isFrom, PlaceInput parsed) async {
+    ParsedCoords? coords = parsed.coords;
+    if (parsed.needsRedirect) {
+      final url = parsed.url;
+      if (url == null || url.isEmpty) throw PlaceInput.missingCoordsMessage;
+      final String finalUrl;
+      try {
+        finalUrl = await resolveMapsRedirects(url);
+      } catch (_) {
+        throw mapsRedirectError;
+      }
+      coords = parseGoogleMapsUrl(finalUrl);
+      if (coords == null) throw PlaceInput.missingCoordsMessage;
+    } else if (parsed.isMapsLinkMissingCoords) {
+      throw PlaceInput.missingCoordsMessage;
+    }
+    if (coords == null) throw PlaceInput.missingCoordsMessage;
+    return applyParsedCoords(isFrom, coords);
   }
 
 
@@ -374,6 +460,10 @@ class _Home extends State<Home> {
       }
     }
     if (text.isEmpty) return null;
+    final parsed = parsePlaceInput(text);
+    if (parsed.kind != PlaceInputKind.name) {
+      return await resolveMapsOrCoords(isFrom, parsed);
+    }
     final ll = await geo(text);
     if (ll != null) await addHistory(isFrom, SavedPlace(text, ll.latitude, ll.longitude));
     return ll;
@@ -398,7 +488,7 @@ class _Home extends State<Home> {
         TextField(
           controller: c,
           focusNode: focus,
-          decoration: InputDecoration(hintText: hint, prefixIcon: Icon(icon, color: iconColor), isDense: true),
+          decoration: InputDecoration(hintText: hint, hintStyle: const TextStyle(fontSize: 13, color: muted), prefixIcon: Icon(icon, color: iconColor), isDense: true),
           onChanged: (v) => onPlaceEdited(isFrom, v),
           onTap: () => setState(() { if (isFrom) { fromOpen = true; toOpen = false; } else { toOpen = true; fromOpen = false; } }),
           onSubmitted: onSubmitted,
@@ -671,8 +761,8 @@ class _Home extends State<Home> {
         if (routeMode) Material(color: card, elevation: 3, borderRadius: BorderRadius.circular(20), child: Padding(padding: const EdgeInsets.all(10), child: Column(children: [
           Row(children: [IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => setState(() { routeMode = false; onRoute = []; route = []; })),
             Expanded(child: Column(children: [
-              placeField(isFrom: true, hint: 'ต้นทาง เช่น กรุงเทพ', icon: Icons.trip_origin, iconColor: sage),
-              placeField(isFrom: false, hint: 'ปลายทาง เช่น หัวหิน', icon: Icons.place, iconColor: orange, onSubmitted: (_) => findRoute()),
+              placeField(isFrom: true, hint: 'ชื่อสถานที่ / ลิงก์ Google Maps / ละติจูด, ลองจิจูด', icon: Icons.trip_origin, iconColor: sage),
+              placeField(isFrom: false, hint: 'ชื่อสถานที่ / ลิงก์ Google Maps / ละติจูด, ลองจิจูด', icon: Icons.place, iconColor: orange, onSubmitted: (_) => findRoute()),
             ]))]),
           const SizedBox(height: 8),
           SizedBox(width: double.infinity, child: FilledButton(style: FilledButton.styleFrom(backgroundColor: tan, shape: const StadiumBorder()),
