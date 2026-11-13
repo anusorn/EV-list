@@ -10,19 +10,38 @@ import 'package:latlong2/latlong.dart' hide Path;
 import 'package:http/http.dart' as http;
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
+import 'package:dio_cache_interceptor_file_store/dio_cache_interceptor_file_store.dart';
+import 'package:flutter_map_cache/flutter_map_cache.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const cream = Color(0xFFF1EEE7), card = Color(0xFFFFFBF3), tan = Color(0xFFB08968), sage = Color(0xFF6E9A62),
     orange = Color(0xFFE07A3F), ink = Color(0xFF2B2620), muted = Color(0xFF7A7166), routeBlue = Color(0xFF2F6BFF);
 const corridorKm = 5.0;
 
-void main() => runApp(MaterialApp(
+Future<CacheStore?> initTileStore() async {
+  try {
+    final dir = await getTemporaryDirectory();
+    return FileCacheStore('${dir.path}/MapTiles');
+  } catch (_) {
+    return null;
+  }
+}
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final tileStore = await initTileStore();
+  runApp(MaterialApp(
     debugShowCheckedModeBanner: false,
     title: 'EV ไทย',
     theme: ThemeData(
         scaffoldBackgroundColor: cream,
         colorScheme: ColorScheme.fromSeed(seedColor: tan, primary: tan, surface: card),
         fontFamilyFallback: const ['Noto Sans Thai', 'Sarabun']),
-    home: const Home()));
+    home: Home(tileStore: tileStore)));
+}
+
 
 class St {
   final String id, name, brand, address, province, conn, type;
@@ -119,8 +138,25 @@ Future<http.Response> appGet(Uri uri, {bool nominatim = false}) async {
   return http.get(uri, headers: appHttpHeaders);
 }
 
+
+const currentLocLabel = 'ตำแหน่งปัจจุบัน';
+const histLimit = 10;
+const fromHistKey = 'route_from_history';
+const toHistKey = 'route_to_history';
+
+class SavedPlace {
+  final String name;
+  final double lat, lon;
+  SavedPlace(this.name, this.lat, this.lon);
+  LatLng get ll => LatLng(lat, lon);
+  Map<String, dynamic> toJson() => {'name': name, 'lat': lat, 'lon': lon};
+  factory SavedPlace.fromJson(Map<String, dynamic> j) =>
+      SavedPlace(j['name'] as String, (j['lat'] as num).toDouble(), (j['lon'] as num).toDouble());
+}
+
 class Home extends StatefulWidget {
-  const Home({super.key});
+  final CacheStore? tileStore;
+  const Home({super.key, this.tileStore});
   @override
   State<Home> createState() => _Home();
 }
@@ -139,6 +175,11 @@ class _Home extends State<Home> {
   String get type => '${showDC ? 'dc' : ''}${showAC ? 'ac' : ''}';
   bool routeMode = false, busy = false;
   final fromC = TextEditingController(), toC = TextEditingController();
+  final fromFocus = FocusNode(), toFocus = FocusNode();
+  List<SavedPlace> fromHist = [], toHist = [];
+  LatLng? fromLl, toLl;
+  bool fromIsCurrent = false, toIsCurrent = false;
+  bool fromOpen = false, toOpen = false;
   List<LatLng> route = [];
   double routeKm = 0;
   List<(St, double)> onRoute = [];
@@ -148,6 +189,9 @@ class _Home extends State<Home> {
   @override
   void initState() {
     super.initState();
+    fromFocus.addListener(() { if (fromFocus.hasFocus) setState(() { fromOpen = true; toOpen = false; }); });
+    toFocus.addListener(() { if (toFocus.hasFocus) setState(() { toOpen = true; fromOpen = false; }); });
+    loadHistory();
     rootBundle.loadString('assets/regions.json').then((s) => setState(() => regions = [
       for (final r in jsonDecode(s) as List) (r['id'] as String, r['name'] as String, LatLng((r['label'][0] as num).toDouble(), (r['label'][1] as num).toDouble()),
         [for (final ring in r['rings'] as List) [for (final p in ring as List) LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble())]])]));
@@ -182,10 +226,232 @@ class _Home extends State<Home> {
     return l.isEmpty ? null : LatLng(double.parse(l[0]['lat']), double.parse(l[0]['lon']));
   }
 
+
+  @override
+  void dispose() {
+    fromC.dispose();
+    toC.dispose();
+    fromFocus.dispose();
+    toFocus.dispose();
+    super.dispose();
+  }
+
+  List<SavedPlace> decodeHist(String? raw) {
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      return [for (final e in jsonDecode(raw) as List) SavedPlace.fromJson(e as Map<String, dynamic>)];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> loadHistory() async {
+    final p = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      fromHist = decodeHist(p.getString(fromHistKey));
+      toHist = decodeHist(p.getString(toHistKey));
+    });
+  }
+
+  Future<void> saveHistory() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(fromHistKey, jsonEncode([for (final e in fromHist) e.toJson()]));
+    await p.setString(toHistKey, jsonEncode([for (final e in toHist) e.toJson()]));
+  }
+
+  Future<void> addHistory(bool isFrom, SavedPlace place) async {
+    if (place.name.trim().isEmpty || place.name == currentLocLabel) return;
+    final list = isFrom ? fromHist : toHist;
+    list.removeWhere((e) => e.name.toLowerCase() == place.name.toLowerCase());
+    list.insert(0, place);
+    if (list.length > histLimit) list.removeRange(histLimit, list.length);
+    if (mounted) setState(() {});
+    await saveHistory();
+  }
+
+  Future<void> removeHistory(bool isFrom, SavedPlace place) async {
+    final list = isFrom ? fromHist : toHist;
+    list.removeWhere((e) => e.name == place.name && e.lat == place.lat && e.lon == place.lon);
+    if (mounted) setState(() {});
+    await saveHistory();
+  }
+
+  Future<void> clearHistory(bool isFrom) async {
+    if (isFrom) {
+      fromHist = [];
+    } else {
+      toHist = [];
+    }
+    if (mounted) setState(() {});
+    await saveHistory();
+  }
+
+  Future<void> pickCurrent(bool isFrom) async {
+    final pos = await currentPosition();
+    if (pos == null || !mounted) return;
+    final ll = LatLng(pos.latitude, pos.longitude);
+    setState(() {
+      myLoc = ll;
+      if (isFrom) {
+        fromC.text = currentLocLabel;
+        fromLl = ll;
+        fromIsCurrent = true;
+        fromOpen = false;
+        fromFocus.unfocus();
+      } else {
+        toC.text = currentLocLabel;
+        toLl = ll;
+        toIsCurrent = true;
+        toOpen = false;
+        toFocus.unfocus();
+      }
+    });
+  }
+
+  void pickHistory(bool isFrom, SavedPlace place) {
+    setState(() {
+      if (isFrom) {
+        fromC.text = place.name;
+        fromLl = place.ll;
+        fromIsCurrent = false;
+        fromOpen = false;
+        fromFocus.unfocus();
+      } else {
+        toC.text = place.name;
+        toLl = place.ll;
+        toIsCurrent = false;
+        toOpen = false;
+        toFocus.unfocus();
+      }
+    });
+  }
+
+  void onPlaceEdited(bool isFrom, String text) {
+    setState(() {
+      if (isFrom) {
+        if (fromIsCurrent && text != currentLocLabel) fromIsCurrent = false;
+        if (!fromIsCurrent) fromLl = null;
+        fromOpen = true;
+      } else {
+        if (toIsCurrent && text != currentLocLabel) toIsCurrent = false;
+        if (!toIsCurrent) toLl = null;
+        toOpen = true;
+      }
+    });
+  }
+
+  Future<LatLng?> resolvePlace(bool isFrom) async {
+    final text = (isFrom ? fromC.text : toC.text).trim();
+    final isCurrent = isFrom ? fromIsCurrent : toIsCurrent;
+    final cached = isFrom ? fromLl : toLl;
+    final hist = isFrom ? fromHist : toHist;
+    if (isCurrent || text == currentLocLabel) {
+      final pos = await currentPosition();
+      if (pos == null) return null;
+      final ll = LatLng(pos.latitude, pos.longitude);
+      if (mounted) {
+        setState(() {
+          myLoc = ll;
+          if (isFrom) {
+            fromLl = ll;
+            fromIsCurrent = true;
+            fromC.text = currentLocLabel;
+          } else {
+            toLl = ll;
+            toIsCurrent = true;
+            toC.text = currentLocLabel;
+          }
+        });
+      }
+      return ll;
+    }
+    if (cached != null) return cached;
+    for (final h in hist) {
+      if (h.name.toLowerCase() == text.toLowerCase()) {
+        if (mounted) setState(() { if (isFrom) fromLl = h.ll; else toLl = h.ll; });
+        return h.ll;
+      }
+    }
+    if (text.isEmpty) return null;
+    final ll = await geo(text);
+    if (ll != null) await addHistory(isFrom, SavedPlace(text, ll.latitude, ll.longitude));
+    return ll;
+  }
+
+  Widget placeField({required bool isFrom, required String hint, required IconData icon, required Color iconColor, ValueChanged<String>? onSubmitted}) {
+    final c = isFrom ? fromC : toC;
+    final focus = isFrom ? fromFocus : toFocus;
+    final hist = isFrom ? fromHist : toHist;
+    final open = isFrom ? fromOpen : toOpen;
+    final group = isFrom ? 'from-place' : 'to-place';
+    final q = c.text.trim().toLowerCase();
+    final filtered = (q.isEmpty || q == currentLocLabel.toLowerCase())
+        ? hist
+        : hist.where((e) => e.name.toLowerCase().contains(q)).toList();
+    return TapRegion(
+      groupId: group,
+      onTapOutside: (_) {
+        if (open) setState(() { if (isFrom) fromOpen = false; else toOpen = false; focus.unfocus(); });
+      },
+      child: Column(children: [
+        TextField(
+          controller: c,
+          focusNode: focus,
+          decoration: InputDecoration(hintText: hint, prefixIcon: Icon(icon, color: iconColor), isDense: true),
+          onChanged: (v) => onPlaceEdited(isFrom, v),
+          onTap: () => setState(() { if (isFrom) { fromOpen = true; toOpen = false; } else { toOpen = true; fromOpen = false; } }),
+          onSubmitted: onSubmitted,
+        ),
+        if (open) Material(
+          color: Colors.white,
+          elevation: 1,
+          borderRadius: BorderRadius.circular(12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 240),
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              children: [
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.my_location, color: ink, size: 20),
+                  title: const Text(currentLocLabel),
+                  onTap: () => pickCurrent(isFrom),
+                ),
+                for (final h in filtered)
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.history, color: muted, size: 20),
+                    title: Text(h.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.close, size: 16),
+                      tooltip: 'ลบ',
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                      onPressed: () => removeHistory(isFrom, h),
+                    ),
+                    onTap: () => pickHistory(isFrom, h),
+                  ),
+                if (hist.isNotEmpty)
+                  ListTile(
+                    dense: true,
+                    title: const Text('ล้างประวัติ', style: TextStyle(color: Colors.redAccent, fontSize: 13, fontWeight: FontWeight.w600)),
+                    onTap: () => clearHistory(isFrom),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
   Future<void> findRoute() async {
     setState(() { busy = true; err = null; });
     try {
-      final a = await geo(fromC.text), b = await geo(toC.text);
+      final a = await resolvePlace(true), b = await resolvePlace(false);
       if (a == null || b == null) throw 'หาตำแหน่งต้นทาง/ปลายทางไม่พบ';
       final r = await appGet(Uri.parse('https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};${b.longitude},${b.latitude}?overview=full&geometries=geojson'));
       if (r.statusCode != 200 || !_isJsonResponse(r)) throw 'ค้นหาเส้นทางไม่สำเร็จ กรุณาลองใหม่ภายหลัง';
@@ -361,7 +627,20 @@ class _Home extends State<Home> {
           // pinch, scroll-wheel, double-tap, drag, fling: all enabled in every mode (incl. route)
           interactionOptions: InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate)),
         children: [
-          TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'th.ev.ev_th_map'),
+          TileLayer(
+            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            userAgentPackageName: 'th.ev.ev_th_map',
+            keepBuffer: 4,
+            panBuffer: 2,
+            tileDisplay: const TileDisplay.instantaneous(),
+            tileProvider: widget.tileStore == null
+                ? NetworkTileProvider()
+                : CachedTileProvider(
+                    store: widget.tileStore!,
+                    maxStale: const Duration(days: 30),
+                    cachePolicy: CachePolicy.forceCache,
+                  ),
+          ),
           if (showRegions && regions.isNotEmpty) PolylineLayer(polylines: [
             for (final r in regions) for (final ring in r.$4)
               Polyline(points: ring, color: regionColor[r.$1]!, strokeWidth: 2.5, borderColor: Colors.white70, borderStrokeWidth: 1)]),
@@ -392,8 +671,8 @@ class _Home extends State<Home> {
         if (routeMode) Material(color: card, elevation: 3, borderRadius: BorderRadius.circular(20), child: Padding(padding: const EdgeInsets.all(10), child: Column(children: [
           Row(children: [IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => setState(() { routeMode = false; onRoute = []; route = []; })),
             Expanded(child: Column(children: [
-              TextField(controller: fromC, decoration: const InputDecoration(hintText: 'ต้นทาง เช่น กรุงเทพ', prefixIcon: Icon(Icons.trip_origin, color: sage), isDense: true)),
-              TextField(controller: toC, decoration: const InputDecoration(hintText: 'ปลายทาง เช่น หัวหิน', prefixIcon: Icon(Icons.place, color: orange), isDense: true), onSubmitted: (_) => findRoute()),
+              placeField(isFrom: true, hint: 'ต้นทาง เช่น กรุงเทพ', icon: Icons.trip_origin, iconColor: sage),
+              placeField(isFrom: false, hint: 'ปลายทาง เช่น หัวหิน', icon: Icons.place, iconColor: orange, onSubmitted: (_) => findRoute()),
             ]))]),
           const SizedBox(height: 8),
           SizedBox(width: double.infinity, child: FilledButton(style: FilledButton.styleFrom(backgroundColor: tan, shape: const StadiumBorder()),
