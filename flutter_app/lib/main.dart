@@ -1,4 +1,5 @@
 // EV Stations Thailand — Phase 1 MVP: map, route corridor, AC/DC filter. Style ref: PugEV.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -89,6 +90,35 @@ Widget pinMarker(St s, {int? number, bool selected = false}) {
   ]);
 }
 
+
+const appUserAgent = 'EVStationsTH/1.0.0 (th.ev.ev_th_map)';
+const appHttpHeaders = {
+  'User-Agent': appUserAgent,
+  'Accept-Language': 'th,en',
+  'Accept': 'application/json',
+};
+DateTime? _lastNominatimAt;
+
+Future<void> _paceNominatim() async {
+  if (_lastNominatimAt != null) {
+    final wait = const Duration(seconds: 1) - DateTime.now().difference(_lastNominatimAt!);
+    if (wait > Duration.zero) await Future.delayed(wait);
+  }
+  _lastNominatimAt = DateTime.now();
+}
+
+bool _isJsonResponse(http.Response r) {
+  final ct = (r.headers['content-type'] ?? '').toLowerCase();
+  if (ct.contains('json')) return true;
+  final body = r.body.trimLeft();
+  return body.startsWith('{') || body.startsWith('[');
+}
+
+Future<http.Response> appGet(Uri uri, {bool nominatim = false}) async {
+  if (nominatim) await _paceNominatim();
+  return http.get(uri, headers: appHttpHeaders);
+}
+
 class Home extends StatefulWidget {
   const Home({super.key});
   @override
@@ -143,8 +173,12 @@ class _Home extends State<Home> {
   List<St> get vis => all.where(pass).toList();
 
   Future<LatLng?> geo(String q) async {
-    final r = await http.get(Uri.parse('https://nominatim.openstreetmap.org/search?format=json&countrycodes=th&limit=1&q=${Uri.encodeComponent(q)}'));
-    final l = jsonDecode(r.body) as List;
+    final query = q.trim();
+    if (query.isEmpty) return null;
+    final r = await appGet(Uri.parse('https://nominatim.openstreetmap.org/search?format=json&countrycodes=th&limit=1&q=${Uri.encodeComponent(query)}'), nominatim: true);
+    if (r.statusCode != 200 || !_isJsonResponse(r)) throw 'ค้นหาตำแหน่งไม่สำเร็จ กรุณาลองใหม่ภายหลัง';
+    final l = jsonDecode(r.body);
+    if (l is! List) throw 'ค้นหาตำแหน่งไม่สำเร็จ กรุณาลองใหม่ภายหลัง';
     return l.isEmpty ? null : LatLng(double.parse(l[0]['lat']), double.parse(l[0]['lon']));
   }
 
@@ -153,8 +187,11 @@ class _Home extends State<Home> {
     try {
       final a = await geo(fromC.text), b = await geo(toC.text);
       if (a == null || b == null) throw 'หาตำแหน่งต้นทาง/ปลายทางไม่พบ';
-      final r = await http.get(Uri.parse('https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};${b.longitude},${b.latitude}?overview=full&geometries=geojson'));
-      final rt = jsonDecode(r.body)['routes'][0];
+      final r = await appGet(Uri.parse('https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};${b.longitude},${b.latitude}?overview=full&geometries=geojson'));
+      if (r.statusCode != 200 || !_isJsonResponse(r)) throw 'ค้นหาเส้นทางไม่สำเร็จ กรุณาลองใหม่ภายหลัง';
+      final body = jsonDecode(r.body);
+      if (body is! Map || body['routes'] is! List || (body['routes'] as List).isEmpty) throw 'ค้นหาเส้นทางไม่สำเร็จ กรุณาลองใหม่ภายหลัง';
+      final rt = body['routes'][0];
       final pts = (rt['geometry']['coordinates'] as List).map((c) => LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble())).toList();
       final smp = <LatLng>[for (var i = 0; i < pts.length; i += 5) pts[i], pts.last];
       final cum = <double>[0];
@@ -168,7 +205,7 @@ class _Home extends State<Home> {
       res.sort((x, y) => x.$2.compareTo(y.$2));
       setState(() { route = pts; routeKm = (rt['distance'] as num) / 1000; onRoute = res; segment = 0; });
       mc.fitCamera(CameraFit.bounds(bounds: LatLngBounds.fromPoints(pts), padding: const EdgeInsets.fromLTRB(40, 200, 40, 320)));
-    } catch (e) { setState(() => err = '$e'); }
+    } catch (e) { setState(() => err = e is String ? e : 'ค้นหาเส้นทางไม่สำเร็จ กรุณาลองใหม่'); }
     setState(() => busy = false);
   }
 
@@ -187,6 +224,7 @@ class _Home extends State<Home> {
   St? selected;
   List<LatLng> navRoute = [];
   String? navInfo;
+  LatLng? myLoc;
 
   // Smoothly animate the camera to a point (simple tween, no extra package).
   Future<void> animateTo(LatLng t, double z) async {
@@ -199,19 +237,66 @@ class _Home extends State<Home> {
     }
   }
 
+  void showErr(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<Position?> currentPosition() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      showErr('กรุณาเปิด GPS (บริการตำแหน่ง) ก่อน');
+      return null;
+    }
+    var perm = await Geolocator.checkPermission();
+    if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+    if (perm == LocationPermission.denied) {
+      showErr('ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง');
+      return null;
+    }
+    if (perm == LocationPermission.deniedForever) {
+      showErr('ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง กรุณาเปิดสิทธิ์ตำแหน่งในการตั้งค่า');
+      return null;
+    }
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
+      );
+    } on TimeoutException {
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null) return last;
+      showErr('หาตำแหน่งไม่สำเร็จ หมดเวลารอ GPS');
+      return null;
+    } catch (_) {
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null) return last;
+      showErr('หาตำแหน่งไม่สำเร็จ');
+      return null;
+    }
+  }
+
+  Future<void> goToMyLocation() async {
+    final p = await currentPosition();
+    if (p == null || !mounted) return;
+    final ll = LatLng(p.latitude, p.longitude);
+    setState(() => myLoc = ll);
+    await animateTo(ll, 14);
+  }
+
   Future<void> navigate(St s) async {
     setState(() { navInfo = 'กำลังหาตำแหน่งของคุณ…'; });
     try {
-      var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw 'ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง';
-      final p = await Geolocator.getCurrentPosition();
-      final r = await http.get(Uri.parse('https://router.project-osrm.org/route/v1/driving/${p.longitude},${p.latitude};${s.ll.longitude},${s.ll.latitude}?overview=full&geometries=geojson'));
-      final rt = jsonDecode(r.body)['routes'][0];
+      final p = await currentPosition();
+      if (p == null) { setState(() => navInfo = 'นำทางไม่สำเร็จ: หาตำแหน่งของคุณไม่พบ'); return; }
+      final r = await appGet(Uri.parse('https://router.project-osrm.org/route/v1/driving/${p.longitude},${p.latitude};${s.ll.longitude},${s.ll.latitude}?overview=full&geometries=geojson'));
+      if (r.statusCode != 200 || !_isJsonResponse(r)) throw 'ค้นหาเส้นทางไม่สำเร็จ';
+      final body = jsonDecode(r.body);
+      if (body is! Map || body['routes'] is! List || (body['routes'] as List).isEmpty) throw 'ค้นหาเส้นทางไม่สำเร็จ';
+      final rt = body['routes'][0];
       final pts = (rt['geometry']['coordinates'] as List).map((c) => LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble())).toList();
       setState(() { navRoute = pts; navInfo = 'นำทางไป ${s.name}: ${((rt['distance'] as num) / 1000).toStringAsFixed(1)} กม. · ~${((rt['duration'] as num) / 60).round()} นาที'; });
       mc.fitCamera(CameraFit.bounds(bounds: LatLngBounds.fromPoints(pts), padding: const EdgeInsets.fromLTRB(40, 160, 40, 120)));
-    } catch (e) { setState(() => navInfo = 'นำทางไม่สำเร็จ: $e'); }
+    } catch (e) { setState(() => navInfo = 'นำทางไม่สำเร็จ: ${e is String ? e : 'กรุณาลองใหม่'}'); }
   }
 
   Future<void> details(St s) async {
@@ -294,6 +379,9 @@ class _Home extends State<Home> {
               decoration: BoxDecoration(color: Colors.white.withValues(alpha: .85), borderRadius: BorderRadius.circular(10), border: Border.all(color: regionColor[r.$1]!, width: 1.5)),
               child: Text('ภาค${r.$2}', style: TextStyle(color: regionColor[r.$1]!, fontSize: 12, fontWeight: FontWeight.w800))))))]),
           if (selected != null) MarkerLayer(markers: [Marker(point: selected!.ll, width: 32, height: 32, child: pinMarker(selected!, selected: true))]),
+          if (myLoc != null) MarkerLayer(markers: [Marker(point: myLoc!, width: 22, height: 22, child: IgnorePointer(child: Container(
+            decoration: BoxDecoration(color: const Color(0xFF2F6BFF), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3),
+              boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)]))))]),
           const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
         ]),
       SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -317,7 +405,7 @@ class _Home extends State<Home> {
         if (!rv) SingleChildScrollView(scrollDirection: Axis.horizontal, child: typeChips()),
       ]))),
       Positioned(right: 12, bottom: rv ? 380 : 24, child: Column(children: [
-        FloatingActionButton.small(heroTag: 'loc', backgroundColor: Colors.white, tooltip: 'ตำแหน่งของฉัน', onPressed: () async { try { final p = await Geolocator.getCurrentPosition(); animateTo(LatLng(p.latitude, p.longitude), 14); } catch (_) {} }, child: const Icon(Icons.my_location, color: ink)),
+        FloatingActionButton.small(heroTag: 'loc', backgroundColor: Colors.white, tooltip: 'ตำแหน่งของฉัน', onPressed: goToMyLocation, child: const Icon(Icons.my_location, color: ink)),
         FloatingActionButton.small(heroTag: 'zi', backgroundColor: Colors.white, tooltip: 'ซูมเข้า', onPressed: () => animateTo(mc.camera.center, math.min(18, mc.camera.zoom + 1)), child: const Icon(Icons.add, color: ink)),
         FloatingActionButton.small(heroTag: 'zo', backgroundColor: Colors.white, tooltip: 'ซูมออก', onPressed: () => animateTo(mc.camera.center, math.max(5, mc.camera.zoom - 1)), child: const Icon(Icons.remove, color: ink)),
       ])),
