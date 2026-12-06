@@ -38,7 +38,9 @@ Files: ev_stations_th.csv (UTF-8 BOM), ev_stations_th.geojson, summary.md, map.h
 
 รายการหัวชาร์จดึงจากแผนที่ EVAT https://evsemap.evat.or.th/ (สคริปต์ `fetch_evat.py` เรียก Supabase REST ที่หน้าเว็บใช้อยู่) Tesla Supercharger ไม่ได้อยู่ในแผนที่นั้น จึงยังต่อท้ายจาก supercharge.info เหมือนชุดข้อมูลเดิม ไฟล์ที่แอปดาวน์โหลดอยู่ที่ `published/stations.json` พร้อม `published/manifest.json` (ไม่ใช้โฟลเดอร์ `data/` ที่รากโปรเจกต์ เพราะโฟลเดอร์นั้นถูก gitignore ไว้สำหรับไฟล์ Windows ที่สคริปต์ build คัดลอกมา) (schema_version, version, generated_at, sha256, station_count) บนสาขา `main` แอปใช้ไฟล์ใน `flutter_app/assets/` เมื่อยังไม่มีเน็ตหรือยังไม่เคยอัปเดต
 
-เวิร์กโฟลว์ `.github/workflows/refresh-stations.yml` รันทุกวันจันทร์ 02:15 UTC และรันเองได้จากแท็บ Actions มันจะดึงข้อมูล ตรวจว่าอ่านได้และจำนวนสถานีไม่ต่ำกว่า 80% ของชุดก่อนหน้า แล้ว commit เฉพาะเมื่อเนื้อหาเปลี่ยน
+เวิร์กโฟลว์ `.github/workflows/refresh-stations.yml` รันทุกวันอาทิตย์ 02:15 UTC (09:15 น. เวลาไทย) และรันเองได้จากแท็บ Actions มันจะดึงข้อมูล ตรวจว่าอ่านได้และจำนวนสถานีไม่ต่ำกว่า 80% ของชุดก่อนหน้า แล้ว commit เฉพาะเมื่อเนื้อหาเปลี่ยน
+
+เปลี่ยนวันได้โดยแก้ช่องสุดท้ายของ cron ใน `.github/workflows/refresh-stations.yml` (0 = Sunday … 6 = Saturday)
 
 สิ่งที่ต้องทำเองครั้งเดียว:
 

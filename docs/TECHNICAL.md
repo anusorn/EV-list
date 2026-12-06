@@ -121,7 +121,7 @@ flowchart TD
 
 ### 1.5 การอัปเดตข้อมูลสถานี
 
-รายการสถานีมาจาก https://evsemap.evat.or.th/ GitHub Actions (`.github/workflows/refresh-stations.yml`) รันทุกวันจันทร์ 02:15 UTC และเมื่อกดรันเอง ลำดับคือดึง EVAT, ดึง supercharge.info, แล้ว `scripts/build_stations.py` ถ้าจำนวนสถานีน้อยกว่า 1,000 หรือน้อยกว่า 80% ของไฟล์เดิม หรืองานสร้างไฟล์ไม่ผ่าน งานจะล้มและไม่ commit ถ้าเนื้อหาไม่เปลี่ยน จะไม่ commit เช่นกัน
+รายการสถานีมาจาก https://evsemap.evat.or.th/ GitHub Actions (`.github/workflows/refresh-stations.yml`) รันทุกวันอาทิตย์ 02:15 UTC (09:15 น. เวลาไทย) และเมื่อกดรันเอง ลำดับคือดึง EVAT, ดึง supercharge.info, แล้ว `scripts/build_stations.py` ถ้าจำนวนสถานีน้อยกว่า 1,000 หรือน้อยกว่า 80% ของไฟล์เดิม หรืองานสร้างไฟล์ไม่ผ่าน งานจะล้มและไม่ commit ถ้าเนื้อหาไม่เปลี่ยน จะไม่ commit เช่นกัน
 
 แอปตอนเปิด (และเมื่อกดปุ่มตรวจอัปเดต) ทำดังนี้
 
