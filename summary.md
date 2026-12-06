@@ -1,4 +1,4 @@
-# สรุป (4813 สถานี, ดึงข้อมูล 28 ต.ค. 2026)
+# สรุป (4817 สถานี, ดึงข้อมูล 6 ธ.ค. 2026)
 
 ## ต่อแบรนด์
 - PTT EV Station PluZ (OR): 1365
@@ -13,8 +13,8 @@
 - Altervim: 119
 - ESPRO: 101
 - Phithan Green: 99
+- Tesla Supercharger: 63
 - Galvanic: 60
-- Tesla Supercharger: 59
 - GAC AION: 58
 - CHARGE+: 48
 - Haupcar: 23
@@ -83,9 +83,9 @@
 - พะเยา: 14
 - ชัยนาท: 14
 - สุโขทัย: 14
+- Bangkok: 14
 - เลย: 13
 - ศรีสะเกษ: 13
-- Bangkok: 13
 - มุกดาหาร: 12
 - นครพนม: 12
 - น่าน: 11
@@ -123,6 +123,8 @@
 - Nakhon Pathom: 2
 - Kanchanaburi: 2
 - Nonthaburi: 2
+- Phitsanulok: 2
+- Prachuap Khiri Khan: 2
 - Nakorn Ratchasima: 1
 - Surathani: 1
 - นครราชศรีมา: 1
@@ -160,12 +162,11 @@
 - Chai Nat: 1
 - Krabi: 1
 - Ratchaburi: 1
-- Phidsanulok: 1
+- Phrae: 1
 - Surin: 1
 - Buri Ram: 1
 - Songkhla: 1
 - Chumphon: 1
-- Prachuap Khiri Khan: 1
 - Kamphaeng Phet: 1
 - Lampang: 1
 - Chiang Rai: 1
