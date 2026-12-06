@@ -16,6 +16,8 @@ import 'package:flutter_map_cache/flutter_map_cache.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'place_input.dart';
+import 'station_cache.dart';
+import 'station_update.dart';
 
 const cream = Color(0xFFF1EEE7), card = Color(0xFFFFFBF3), tan = Color(0xFFB08968), sage = Color(0xFF6E9A62),
     orange = Color(0xFFE07A3F), ink = Color(0xFF2B2620), muted = Color(0xFF7A7166), routeBlue = Color(0xFF2F6BFF);
@@ -215,6 +217,9 @@ class _Home extends State<Home> {
   List<(St, double)> onRoute = [];
   int segment = 0; // 0 all,1 ต้น,2 กลาง,3 ปลาย
   String? err;
+  String _stationBody = '';
+  bool _checkingStations = false;
+  StationCacheStore? _stationStore;
 
   @override
   void initState() {
@@ -225,18 +230,67 @@ class _Home extends State<Home> {
     rootBundle.loadString('assets/regions.json').then((s) => setState(() => regions = [
       for (final r in jsonDecode(s) as List) (r['id'] as String, r['name'] as String, LatLng((r['label'][0] as num).toDouble(), (r['label'][1] as num).toDouble()),
         [for (final ring in r['rings'] as List) [for (final p in ring as List) LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble())]])]));
-    rootBundle.loadString('assets/stations.json').then((s) {
-      setState(() => all = (jsonDecode(s) as List).map((e) => St(e)).toList());
-      // deep link: ?type=ac|dc|both&from=..&to=..
-      final q = Uri.base.queryParameters;
-      final t = q['type'];
-      if (t != null) setState(() { showDC = t == 'dc' || t == 'both'; showAC = t == 'ac' || t == 'both'; });
-      // ?view=lat,lng,zoom  (for screenshots / sharing)
-      final v = q['view']?.split(',').map(double.tryParse).toList();
-      if (v != null && v.length == 3 && !v.contains(null)) mc.move(LatLng(v[0]!, v[1]!), v[2]!);
-      if (q['select'] != null) { final st = all.where((e) => e.id == q['select']).firstOrNull; if (st != null) { if (q['nav'] == '1') { navigate(st); } else { Future.delayed(const Duration(milliseconds: 500), () => details(st)); } } }
-      if (q['from'] != null && q['to'] != null) { fromC.text = q['from']!; toC.text = q['to']!; setState(() => routeMode = true); findRoute(); }
+    loadStations();
+  }
+
+  Future<void> loadStations() async {
+    final bundled = await rootBundle.loadString('assets/stations.json');
+    var body = bundled;
+    try {
+      _stationStore ??= await openStationCacheStore();
+      final cached = await _stationStore?.readStations();
+      if (cached != null && validateStationPayload(cached).ok) body = cached;
+    } catch (_) {}
+    if (!mounted) return;
+    _replaceStations(body);
+    // deep link: ?type=ac|dc|both&from=..&to=..
+    final q = Uri.base.queryParameters;
+    final t = q['type'];
+    if (t != null) setState(() { showDC = t == 'dc' || t == 'both'; showAC = t == 'ac' || t == 'both'; });
+    // ?view=lat,lng,zoom  (for screenshots / sharing)
+    final v = q['view']?.split(',').map(double.tryParse).toList();
+    if (v != null && v.length == 3 && !v.contains(null)) mc.move(LatLng(v[0]!, v[1]!), v[2]!);
+    if (q['select'] != null) { final st = all.where((e) => e.id == q['select']).firstOrNull; if (st != null) { if (q['nav'] == '1') { navigate(st); } else { Future.delayed(const Duration(milliseconds: 500), () => details(st)); } } }
+    if (q['from'] != null && q['to'] != null) { fromC.text = q['from']!; toC.text = q['to']!; setState(() => routeMode = true); findRoute(); }
+    unawaited(checkStationUpdate(manual: false));
+  }
+
+  void _replaceStations(String body) {
+    final list = (jsonDecode(body) as List).map((e) => St(e)).toList();
+    setState(() {
+      _stationBody = body;
+      all = list;
+      if (selected != null && !list.any((s) => s.id == selected!.id)) selected = null;
     });
+  }
+
+  Future<StationHttpResponse> _stationHttpGet(Uri uri, {Map<String, String>? headers}) async {
+    final resp = await http.get(uri, headers: {...appHttpHeaders, ...?headers}).timeout(const Duration(seconds: 30));
+    return StationHttpResponse(statusCode: resp.statusCode, bodyBytes: resp.bodyBytes, headers: resp.headers);
+  }
+
+  Future<void> checkStationUpdate({required bool manual}) async {
+    if (_checkingStations || _stationBody.isEmpty) return;
+    setState(() => _checkingStations = true);
+    try {
+      _stationStore ??= await openStationCacheStore();
+      final store = _stationStore;
+      if (store == null || !mounted) return;
+      final result = await StationUpdater(get: _stationHttpGet, store: store).check(currentBody: _stationBody, manual: manual);
+      if (!mounted) return;
+      if (result.status == StationUpdateStatus.updated && result.stationsJson != null) {
+        _replaceStations(result.stationsJson!);
+      }
+      final notice = result.notice;
+      if (notice != null) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(notice)));
+      }
+    } catch (_) {
+      // Keep the stations already on screen. The next check tries again.
+    } finally {
+      if (mounted) setState(() => _checkingStations = false);
+    }
   }
 
   bool pass(St s) {
@@ -774,6 +828,7 @@ class _Home extends State<Home> {
         if (!rv) SingleChildScrollView(scrollDirection: Axis.horizontal, child: typeChips()),
       ]))),
       Positioned(right: 12, bottom: rv ? 380 : 24, child: Column(children: [
+        FloatingActionButton.small(heroTag: 'upd', backgroundColor: Colors.white, tooltip: 'ตรวจอัปเดตข้อมูล', onPressed: _checkingStations ? null : () => checkStationUpdate(manual: true), child: const Icon(Icons.cloud_sync, color: ink)),
         FloatingActionButton.small(heroTag: 'loc', backgroundColor: Colors.white, tooltip: 'ตำแหน่งของฉัน', onPressed: goToMyLocation, child: const Icon(Icons.my_location, color: ink)),
         FloatingActionButton.small(heroTag: 'zi', backgroundColor: Colors.white, tooltip: 'ซูมเข้า', onPressed: () => animateTo(mc.camera.center, math.min(18, mc.camera.zoom + 1)), child: const Icon(Icons.add, color: ink)),
         FloatingActionButton.small(heroTag: 'zo', backgroundColor: Colors.white, tooltip: 'ซูมออก', onPressed: () => animateTo(mc.camera.center, math.max(5, mc.camera.zoom - 1)), child: const Icon(Icons.remove, color: ink)),

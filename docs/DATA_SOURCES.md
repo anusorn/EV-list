@@ -18,14 +18,14 @@
 |---|---|
 | หน้าเว็บ | `https://evsemap.evat.or.th/` |
 | Backend | Supabase (PostgREST) โฮสต์ `https://qaxelkpljhgxgbyfpedw.supabase.co` พบใน `evat.js` (ไฟล์ JavaScript ของหน้าเว็บ EVAT ที่บันทึกไว้) พร้อม path `rest/v1` |
-| สคริปต์ | `fetch_evat.py` รับ 2 อาร์กิวเมนต์: anon key (คีย์สาธารณะที่หน้าเว็บ EVAT ใช้เอง) และ base URL (`B`) ไม่ได้บันทึกค่าที่ส่งจริงไว้ในโปรเจกต์ |
+| สคริปต์ | `fetch_evat.py` รับ anon key กับ base URL ทางอาร์กิวเมนต์ หรือทาง `EVAT_ANON_KEY` / `EVAT_BASE_URL` งานรายสัปดาห์อ่านคีย์จาก secret `EVAT_ANON_KEY` และหาโฮสต์จากหน้าเว็บด้วย `scripts/fetch_evat_map.py` |
 | Endpoint 1 | `GET {B}/stations?select=*,connections(*)` แบ่งหน้าด้วย header `Range: 0-999`, `1000-1999`, … จนได้น้อยกว่า 1,000 แถว → `evat_stations.json` |
 | Endpoint 2 | `GET {B}/operators?select=key,name,logo_url` → `evat_operators.json` (23 operator) |
 | Header | `apikey: <key>` และ `Authorization: Bearer <key>` |
 | ผลลัพธ์ | `evat.log` = 4,815 สถานี; ในชุดข้อมูลสุดท้ายเหลือ 4,754 สถานี |
 | ฟิลด์ที่ได้ | ชื่อ, ที่อยู่, ตำบล/อำเภอ, จังหวัด, lat/lng, operator, num_points, status, connections (connector_type เช่น AC_TYPE2 / DC_CCS2 / DC_CHADEMO, quantity, power_kw ซึ่งส่วนใหญ่ว่าง) |
 
-หมายเหตุ: base URL ที่น่าจะใช้คือ `https://qaxelkpljhgxgbyfpedw.supabase.co/rest/v1` (โฮสต์และ path มาจาก `evat.js`) แต่ค่าที่ส่งให้สคริปต์จริงไม่ได้ถูกบันทึก ส่วนสคริปต์ที่แปลง `evat_stations.json` เป็น CSV/GeoJSON/stations.json **ไม่อยู่ในโปรเจกต์** เหตุที่ 4,815 เหลือ 4,754 (ตัดออก 61) จึง **ไม่ทราบ** EVAT ไม่มีเอกสาร API ทางการ
+หมายเหตุ: base URL ที่หน้าเว็บใช้ตอนนี้คือ `https://qaxelkpljhgxgbyfpedw.supabase.co/rest/v1` (โฮสต์อยู่ในบันเดิล `evat.js` / `/assets/index-UwI4uz7G.js`) `scripts/build_stations.py` แปลง `evat_stations.json` เป็น CSV, GeoJSON และ `stations.json` เหตุที่ 4,815 เหลือ 4,754 คือใน operator เดียวกัน แถวที่พิกัดปัด 5 ตำแหน่งทศนิยมซ้ำกับแถวที่เก็บไว้ก่อนหน้าถูกตัดออก 61 แถว (คนละ operator ที่พิกัดเดียวกันยังคงไว้) EVAT ไม่มีเอกสาร API ทางการ
 
 ### 2.2 supercharge.info (Tesla)
 
@@ -34,7 +34,7 @@
 | Endpoint | `https://supercharge.info/service/supercharge/allSites` (JSON สาธารณะ ไม่เป็นทางการ) |
 | ไฟล์ที่ได้ | `sc.json` (ทั่วโลก ขนาด 6,619,062 ไบต์ ตาม `sc.log`) |
 | ผลลัพธ์ | 59 แห่งในไทย ฟิลด์ที่ใช้: ชื่อ, ที่อยู่, พิกัด, stallCount, powerKilowatt, status |
-| สคริปต์กรองเฉพาะประเทศไทย | **ไม่อยู่ในโปรเจกต์** (ไม่ทราบเงื่อนไขกรองที่แน่ชัด) |
+| สคริปต์กรองเฉพาะประเทศไทย | `scripts/build_stations.py` เก็บไซต์ที่ `address.country` เป็น `Thailand` ตามลำดับในไฟล์ รวมสถานะ OPEN, CONSTRUCTION, PLAN และ VOTING |
 
 ### 2.3 แหล่งที่ลองแล้วแต่ไม่ได้ใช้
 
@@ -107,9 +107,7 @@
 
 ## 7. สิ่งที่ไม่ทราบ
 
-1. base URL ที่ส่งให้ `fetch_evat.py` จริง (ไม่ได้บันทึก; โฮสต์ Supabase มาจาก `evat.js`)
-2. สคริปต์แปลงข้อมูล EVAT/Tesla เป็นไฟล์สุดท้าย และเหตุที่สถานี EVAT ลดจาก 4,815 เหลือ 4,754
-3. เงื่อนไขกรอง Tesla เฉพาะประเทศไทยจาก `sc.json`
-4. เหตุที่ operator `onion` และ `chosen` ไม่มีในชุดข้อมูล
-5. สัญญาอนุญาตของข้อมูล EVAT และ supercharge.info
-6. เว็บไซต์ทางการของแบรนด์ที่เขียนว่า ไม่ทราบ ในตารางข้อ 3
+1. ค่า anon key ที่ใช้ดึงสแนปช็อต 28 ต.ค. 2026 (ไม่ได้บันทึกในรีโป; โฮสต์ Supabase มาจาก `evat.js` และงานรายสัปดาห์อ่านคีย์จาก secret `EVAT_ANON_KEY`)
+2. เหตุที่ operator `onion` และ `chosen` ไม่มีสถานีใน `evat_stations.json` ทั้งที่อยู่ใน `evat_operators.json` (สแนปช็อตที่ดึงมาไม่มีแถวของสองคีย์นี้)
+3. สัญญาอนุญาตของข้อมูล EVAT และ supercharge.info
+4. เว็บไซต์ทางการของแบรนด์ที่เขียนว่า ไม่ทราบ ในตารางข้อ 3

@@ -1,0 +1,63 @@
+# Refresh the charger list once a week.
+# The list comes from https://evsemap.evat.or.th/ (see scripts/fetch_evat_map.py).
+# Tesla Superchargers are not on that map; they are appended from supercharge.info,
+# which is the same request that produced sc.json.
+name: Refresh EV station data
+
+on:
+  schedule:
+    # Monday 02:15 UTC. One scheduled run a week, away from the top of the hour.
+    - cron: '15 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-ev-stations
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test the publish rules
+        working-directory: scripts
+        run: python3 test_build_stations.py
+
+      - name: Fetch the EVAT charger list
+        env:
+          EVAT_ANON_KEY: ${{ secrets.EVAT_ANON_KEY }}
+        run: python3 scripts/fetch_evat_map.py
+
+      - name: Fetch Tesla Supercharger sites
+        run: python3 scripts/fetch_supercharge.py
+
+      - name: Build and validate station data
+        run: python3 scripts/build_stations.py
+
+      - name: Commit when the station list changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            published/manifest.json \
+            published/stations.json \
+            flutter_app/assets/stations.json \
+            ev_stations_th.csv \
+            ev_stations_th.geojson \
+            summary.md
+          if git diff --cached --quiet; then
+            echo "Station list is unchanged. Not committing."
+          else
+            git commit -m "Update EV station data from evsemap.evat.or.th"
+            git push
+          fi
