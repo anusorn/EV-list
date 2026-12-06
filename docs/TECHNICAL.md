@@ -1,6 +1,6 @@
 # เอกสารทางเทคนิค — แผนที่สถานีชาร์จ EV ทั่วประเทศไทย
 
-ปรับปรุงล่าสุด: 30 ต.ค. 2026 (เวลาไทย) · repo git: `main`
+ปรับปรุงล่าสุด: 6 ธ.ค. 2026 (เวลาไทย) · repo git: `main`
 
 ## 1. ภาพรวมสถาปัตยกรรม
 
@@ -20,7 +20,9 @@
        └─► flutter_app/assets/regions.json (เส้น 6 ภาค)
 
  แอป Flutter (Web / Android / Windows / iOS)
-   อ่าน assets ในตัวแอป (ข้อมูลสถานีใช้ออฟไลน์ได้)
+   อ่านข้อมูลสถานีจากแคชในเครื่อง ถ้ายังไม่มีก็ใช้ assets ในตัวแอป
+   สัปดาห์ละครั้งตรวจ published/manifest.json บน main
+   (raw.githubusercontent.com) แล้วโหลด published/stations.json เมื่อเปลี่ยน
     ├─ แผนที่ฐาน: OpenStreetMap tiles
     │   (tile.openstreetmap.org)
     ├─ ค้นหาสถานที่: Nominatim
@@ -37,9 +39,10 @@
 ### 1.1 แอป Flutter (`flutter_app/`)
 | ส่วน | รายละเอียด |
 |---|---|
-| ไฟล์หลัก | `lib/main.dart` (~350 บรรทัด, ไฟล์เดียว) |
+| ไฟล์หลัก | `lib/main.dart` (แผนที่), `lib/station_update.dart` (ตัดสินใจอัปเดตและตรวจไฟล์), `lib/place_input.dart` |
 | แพ็กเกจ | `flutter_map` ^7 (แผนที่), `flutter_map_marker_cluster` ^1.4 (จัดกลุ่มหมุด), `latlong2`, `http`, `geolocator` ^13 (ตำแหน่ง), `url_launcher` ^6.3 (ลิงก์ Google Maps) |
-| Assets | `assets/stations.json` (อาร์เรย์ `[id, name, brand, address, province, lat, lng, heads, connectors, type]`, 4,813 แถว), `assets/regions.json` (6 ภาค, 40 KB) |
+| Assets | `assets/stations.json` (อาร์เรย์ `[id, name, brand, address, province, lat, lng, heads, connectors, type]`, ชุดที่ฝังมากับแอป ใช้เมื่อออฟไลน์หรือเปิดครั้งแรก), `assets/regions.json` (6 ภาค, 40 KB, ไม่ได้อัปเดตรายสัปดาห์) |
+| ข้อมูลที่อัปเดต | แคชใน application support directory (`station_data/stations.json`) ทับ assets เมื่อมีไฟล์ที่ตรวจแล้ว เว็บเก็บใน local storage ถ้าเก็บได้ |
 | คลาส/ฟังก์ชันหลัก | `St` (ข้อมูลสถานี), `pinMarker()` (หมุดวงกลม 18 px + ตัวย่อ 2 ตัวอักษร), `dcBrandColor` / `labelOverride` (สีและตัวย่อแบรนด์), `pass()` (ตัวกรอง DC/AC), `findRoute()` (Nominatim + OSRM + แนว ±5 กม.), `details()` (แผ่นรายละเอียด), `navigate()` (Geolocator + OSRM), `animateTo()` |
 | เลเยอร์แผนที่ (ล่าง→บน) | OSM tiles → เส้น 6 ภาค → กลุ่มหมุด (cluster) → เส้นทาง/เส้นนำทาง (ขอบขาว) → ป้ายชื่อภาค → หมุดที่เลือก |
 | ค่าเริ่มต้น | ไม่แสดงหมุด (DC ปิด, AC ปิด), เส้นภาคเปิด |
@@ -57,17 +60,21 @@
 ### 1.3 สคริปต์ข้อมูล
 | ไฟล์ | หน้าที่ |
 |---|---|
-| `fetch_evat.py` | ดึง `stations?select=*,connections(*)` และ `operators` จาก Supabase REST ของ EVAT (anon key สาธารณะที่เว็บ evsemap ใช้เอง; อ่านอย่างเดียว) |
-| `sc.json` | ข้อมูล Tesla Supercharger จาก supercharge.info (ชุมชน ไม่ใช่ API ทางการ) |
+| `fetch_evat.py` | ดึงรายการสถานีที่หน้า https://evsemap.evat.or.th/ ใช้จริง: `stations?select=*,connections(*)` แบ่งหน้าด้วย `Range` แล้วตามด้วย `operators` จาก Supabase REST (อ่านอย่างเดียว) คีย์ส่งทางอาร์กิวเมนต์หรือตัวแปร `EVAT_ANON_KEY` ไม่พิมพ์คีย์ |
+| `scripts/fetch_evat_map.py` | เปิดหน้า evsemap เพื่อหาโฮสต์ API แล้วเรียก `fetch_evat.py` ถ้าไม่มี `EVAT_ANON_KEY` หรือดึงไม่สำเร็จ จะคงสแนปช็อตเดิมและออกด้วยรหัส 0 |
+| `scripts/fetch_supercharge.py` | GET ครั้งเดียวที่ `supercharge.info/service/supercharge/allSites` (Tesla ไม่ได้อยู่ในแผนที่ EVAT) ล้มเหลวแล้วคง `sc.json` เดิม |
+| `scripts/build_stations.py` | รวม EVAT + Tesla ไทย เป็น CSV, GeoJSON, `summary.md`, `flutter_app/assets/stations.json` และสำเนาที่เผยแพร่ `published/stations.json` + `published/manifest.json` เขียนก็ต่อเมื่อเนื้อหาสถานีเปลี่ยน และไม่เขียนถ้าจำนวนน้อยกว่า 80% ของชุดก่อนหน้า |
+| `sc.json` | สแนปช็อต allSites จาก supercharge.info (ชุมชน ไม่ใช่ API ทางการ) งานรายสัปดาห์ไม่ commit ไฟล์นี้ |
 | `ev_stations_th.csv` / `.geojson` / `summary.md` | ชุดข้อมูลรวมหลัง normalize แบรนด์ + dedupe (CSV เป็น UTF-8 BOM) |
-| `flutter_app/assets/stations.json` | แปลงจาก CSV เป็นอาร์เรย์กะทัดรัดให้แอป (ขั้นตอนแปลงทำครั้งเดียวระหว่างพัฒนา — ยังไม่มีสคริปต์แยกในรีโป) |
+| `flutter_app/assets/stations.json` | อาร์เรย์กะทัดรัดที่แอปใช้ตอนออฟไลน์/ครั้งแรก สร้างโดย `scripts/build_stations.py` |
+| `published/manifest.json` | `schema_version`, `version`, `generated_at`, `sha256`, `station_count`, `source` ของไฟล์ที่เผยแพร่ (`published/` ไม่ใช่ `data/` เพราะราก `data/` ถูก ignore สำหรับผล build Windows) |
 | `region_counts.py` | นับสถานีต่อภาค (แปลงชื่อจังหวัดสะกดต่าง ๆ เป็นชื่อมาตรฐาน) |
 | `regions/build_regions.py` | รวมขอบเขตจังหวัด → 6 ภาค (shapely `unary_union`, simplify 0.01°) → `assets/regions.json` |
 | `build_shots/shoot*.py` | ถ่ายภาพหน้าจอเว็บด้วย Playwright (Chrome headless) |
 
 ### 1.4 โฟลว์การทำงานของโปรแกรม
 
-ไดอะแกรมนี้สรุปจาก `flutter_app/lib/main.dart` ตั้งแต่เปิดแอปจนจบการใช้งาน โค้ดชุดเดียวใช้กับทุกแพลตฟอร์ม โฟลว์จึงเหมือนกัน ต่างกันเฉพาะจุดที่ระบุในตารางด้านล่าง
+ไดอะแกรมนี้สรุปจาก `flutter_app/lib/main.dart` ตั้งแต่เปิดแอปจนจบการใช้งาน โค้ดชุดเดียวใช้กับทุกแพลตฟอร์ม โฟลว์จึงเหมือนกัน ต่างกันเฉพาะจุดที่ระบุในตารางด้านล่าง ขั้นโหลดสถานีในไดอะแกรมใช้แคชในเครื่องถ้ามีไฟล์ที่ตรวจแล้ว ไม่เช่นนั้นใช้ `assets/stations.json` จากนั้นตรวจอัปเดตตามหัวข้อ 1.5
 
 ```mermaid
 flowchart TD
@@ -110,6 +117,22 @@ flowchart TD
 | Deep link (`Uri.base.queryParameters`) | ใช้ได้ (อ่าน query ของ URL) | ไม่มี query (Uri.base ไม่ใช่ URL หน้าเว็บ) จึงข้ามขั้นนี้ | เช่นเดียวกับ Android |
 | สิทธิ์ตำแหน่ง (`Geolocator.checkPermission/requestPermission`) | เบราว์เซอร์ถามสิทธิ์ | ขอสิทธิ์ขณะรันตาม `ACCESS_FINE/COARSE_LOCATION` ใน AndroidManifest | ใช้การตั้งค่าตำแหน่งของ Windows (ปลั๊กอิน geolocator_windows) |
 | ปุ่ม Google Maps (`launchUrl`, `externalApplication`) | เปิดแท็บ/หน้าต่างใหม่ | เปิดแอปหรือเบราว์เซอร์ที่รองรับลิงก์ | เปิดเบราว์เซอร์เริ่มต้น |
+| แคชข้อมูลสถานี | local storage ถ้าเบราว์เซอร์รับไฟล์ได้ ไม่เช่นนั้นใช้ assets | ไฟล์ใน application support | ไฟล์ใน application support |
+
+### 1.5 การอัปเดตข้อมูลสถานี
+
+รายการสถานีมาจาก https://evsemap.evat.or.th/ GitHub Actions (`.github/workflows/refresh-stations.yml`) รันทุกวันจันทร์ 02:15 UTC และเมื่อกดรันเอง ลำดับคือดึง EVAT, ดึง supercharge.info, แล้ว `scripts/build_stations.py` ถ้าจำนวนสถานีน้อยกว่า 1,000 หรือน้อยกว่า 80% ของไฟล์เดิม หรืองานสร้างไฟล์ไม่ผ่าน งานจะล้มและไม่ commit ถ้าเนื้อหาไม่เปลี่ยน จะไม่ commit เช่นกัน
+
+แอปตอนเปิด (และเมื่อกดปุ่มตรวจอัปเดต) ทำดังนี้
+
+1. โหลดแคชที่ตรวจแล้ว ถ้าไม่มีหรือไฟล์เสีย ใช้ `assets/stations.json`
+2. ถ้าตรวจสำเร็จครั้งล่าสุดเกิน 7 วัน หรือผู้ใช้กดปุ่ม จะดึง `published/manifest.json` จาก `raw.githubusercontent.com` สาขา `main`
+3. เทียบ `sha256` (หรือ `version` ถ้าไม่มีแฮช) กับข้อมูลที่ใช้อยู่ ตรงกันแล้วไม่ดาวน์โหลด
+4. ถ้าไม่มี manifest หรือเทียบไม่ได้ จะดาวน์โหลด `published/stations.json` ทั้งไฟล์ (ส่ง `If-None-Match` เมื่อเคยเก็บ ETag ไว้)
+5. ตรวจว่าเป็นอาร์เรย์สคีมาเวอร์ชัน 1, แฮชตรงกับ manifest, และจำนวนไม่ต่ำกว่า 80% ของชุดที่แสดงอยู่ จากนั้นเขียนไฟล์แบบ atomic แล้วโหลดใหม่ในโปรเซส พร้อม snackbar `อัปเดตข้อมูลสถานีแล้ว`
+6. พลาดแล้วเงียบ ใช้ข้อมูลเดิม ครั้งถัดไปจึงลองใหม่ (ไม่เลื่อนเวลา 7 วันเมื่อตรวจไม่สำเร็จ)
+
+เส้นภาค (`regions.json`) มาจาก geoBoundaries และไม่ได้ดึงซ้ำรายสัปดาห์
 
 ## 2. ข้อมูลตำแหน่ง
 

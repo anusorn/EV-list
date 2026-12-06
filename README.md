@@ -33,3 +33,19 @@ Files: ev_stations_th.csv (UTF-8 BOM), ev_stations_th.geojson, summary.md, map.h
 **สรุปเรียลไทม์:** ไม่พบแหล่งสถานะหัวชาร์จเรียลไทม์แบบสาธารณะสำหรับผู้ให้บริการรายใดในไทย ต้องขอสิทธิ์ OCPI (roaming/partner) หรือ API พันธมิตรจากแต่ละ CPO โดยตรง
 **ผู้ผลิตฮาร์ดแวร์ (ABB, Delta, Huawei ฯลฯ):** ไม่ได้ค้นเพิ่มตามคำสั่ง; API คลาวด์ของผู้ผลิตโดยทั่วไปใช้ได้เฉพาะเจ้าของ/ผู้ให้บริการเครื่อง ไม่ได้ verify URL
 - ดู DEV_PLAN.md หัวข้อ 'อัปเดต (28 ต.ค. 2026)' สำหรับสเปกหมุด/การนำทาง/การตั้งค่า Windows
+
+## อัปเดตข้อมูลสถานี (สัปดาห์ละครั้ง)
+
+รายการหัวชาร์จดึงจากแผนที่ EVAT https://evsemap.evat.or.th/ (สคริปต์ `fetch_evat.py` เรียก Supabase REST ที่หน้าเว็บใช้อยู่) Tesla Supercharger ไม่ได้อยู่ในแผนที่นั้น จึงยังต่อท้ายจาก supercharge.info เหมือนชุดข้อมูลเดิม ไฟล์ที่แอปดาวน์โหลดอยู่ที่ `published/stations.json` พร้อม `published/manifest.json` (ไม่ใช้โฟลเดอร์ `data/` ที่รากโปรเจกต์ เพราะโฟลเดอร์นั้นถูก gitignore ไว้สำหรับไฟล์ Windows ที่สคริปต์ build คัดลอกมา) (schema_version, version, generated_at, sha256, station_count) บนสาขา `main` แอปใช้ไฟล์ใน `flutter_app/assets/` เมื่อยังไม่มีเน็ตหรือยังไม่เคยอัปเดต
+
+เวิร์กโฟลว์ `.github/workflows/refresh-stations.yml` รันทุกวันจันทร์ 02:15 UTC และรันเองได้จากแท็บ Actions มันจะดึงข้อมูล ตรวจว่าอ่านได้และจำนวนสถานีไม่ต่ำกว่า 80% ของชุดก่อนหน้า แล้ว commit เฉพาะเมื่อเนื้อหาเปลี่ยน
+
+สิ่งที่ต้องทำเองครั้งเดียว:
+
+1. เปิด GitHub → Settings → Secrets and variables → Actions → New repository secret
+2. ชื่อ secret: `EVAT_ANON_KEY`
+3. ค่าคือ anon key (JWT แบบ public, อ่านอย่างเดียว) ที่หน้า https://evsemap.evat.or.th/ ฝังในไฟล์ JavaScript ของตัวเอง เปิดเครื่องมือนักพัฒนา หาข้อความ `supabase.co` ในบันเดิล แล้วคัดลอก JWT ที่อยู่ข้าง ๆ อย่า commit คีย์ลงรีโป
+4. Settings → Actions → General → Workflow permissions เลือก Read and write เพื่อให้เวิร์กโฟลว์ push ไฟล์ข้อมูลขึ้น `main` ได้ ถ้าสาขา `main` ล็อกด้วย branch protection ต้องอนุญาตให้ `github-actions[bot]` push ด้วย
+5. เปิดใช้งาน GitHub Actions ถ้ายังปิดอยู่ แล้วลองรันเวิร์กโฟลว์ Refresh EV station data ด้วยมือหนึ่งครั้ง
+
+ถ้ายังไม่ใส่ `EVAT_ANON_KEY` งานจะไม่ล้ม แต่จะข้ามการดึง EVAT และใช้สแนปช็อตที่มีอยู่ในรีโป ถ้า supercharge.info ตอบไม่ได้ ก็ใช้ `sc.json` เดิมเช่นกัน
