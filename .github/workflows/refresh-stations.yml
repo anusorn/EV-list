@@ -6,8 +6,8 @@ name: Refresh EV station data
 
 on:
   schedule:
-    # Monday 02:15 UTC. One scheduled run a week, away from the top of the hour.
-    - cron: '15 2 * * 1'
+    # Sunday 02:15 UTC (09:15 Bangkok). One scheduled run a week, away from the top of the hour.
+    - cron: '15 2 * * 0'
   workflow_dispatch:
 
 permissions:
