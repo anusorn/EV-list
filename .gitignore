@@ -29,3 +29,9 @@ node_modules/
 /ev_th_map.exe
 /*.dll
 /data/
+
+# Android signing secrets
+key.properties
+**/key.properties
+*.jks
+*.keystore
