@@ -4775,10 +4775,10 @@ tesla_11444,Tesla Supercharger,"Phetchaburi, Thailand - SW Park",888 Phet Kasem 
 tesla_11496,Tesla Supercharger,"Chiangmai, Thailand - The Backyard Mahidol",283 Mahidol Rd,Chiang Mai,Chiang Mai,18.766385,98.988812,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_11501,Tesla Supercharger,"Nakhon Pathom, Thailand - Global House",222 Moo.8,Nakhon Pathom,Nakhon Pathom,13.802553,100.004176,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_11498,Tesla Supercharger,"Nakhon Ratchasima, Thailand - Ribs Mannn",55/5 Thanaratch Rd,Nakhon Ratchasima,Nakhon Ratchasima,14.634395,101.411152,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
-tesla_11503,Tesla Supercharger,"Chonburi, Thailand",Sukhumvit Rd,Chon Buri,Chon Buri,13.336911,100.968612,4,Tesla/CCS2 stalls @250kW,CONSTRUCTION,supercharge.info allSites
-tesla_11497,Tesla Supercharger,"Chai Nat, Thailand",96 Sapphaya,Chai Nat,Chai Nat,15.120686,100.270971,8,Tesla/CCS2 stalls @250kW,CONSTRUCTION,supercharge.info allSites
+tesla_11497,Tesla Supercharger,"Chainat, Thailand - Classiccar Caravan",96 AH2 Hat Asa,Chai Nat,Chai Nat,15.120504,100.271374,8,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_11505,Tesla Supercharger,"Krabi, Thailand",Phadungphong Rd,Krabi Yai,Krabi,8.101668,98.892526,4,Tesla/CCS2 stalls @250kW,CONSTRUCTION,supercharge.info allSites
 tesla_11500,Tesla Supercharger,"Nakhon Pathom, Thailand - Salaya",Borommaratchachonnani Frontage Rd,Nakhon Pathom,Nakhon Pathom,13.785738,100.283344,4,Tesla/CCS2 stalls @250kW,CONSTRUCTION,supercharge.info allSites
+tesla_11503,Tesla Supercharger,"Chonburi, Thailand - Central Chonburi",55/91 Sukhumvit Rd,Chon Buri,Chon Buri,13.335682,100.9694,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_11504,Tesla Supercharger,"Ban Bueng, Thailand",x,Ban Bueng,Chon Buri,13.230001,101.228833,,Tesla/CCS2 stalls @250kW,VOTING,supercharge.info allSites
 tesla_11502,Tesla Supercharger,"Ratchaburi, Thailand - Global House Ratchaburi",324 Chedi Hak,Ratchaburi,Ratchaburi,13.54733,99.807167,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_12223,Tesla Supercharger,"Pak Phraek, Thailand",x,Kanchanaburi,Kanchanaburi,14.035885,99.568727,8,,CONSTRUCTION,supercharge.info allSites

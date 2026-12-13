@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "version": "2026-12-06T15:54:34+07:00",
-  "generated_at": "2026-12-06T15:54:34+07:00",
-  "sha256": "d1e57d7c18da5cd2d54cac325281e4906171f43250955a6b372f3c655703941c",
+  "version": "2026-12-13T22:57:24+07:00",
+  "generated_at": "2026-12-13T22:57:24+07:00",
+  "sha256": "db75a681422bbdc6387b3b66edd877dd7a7d80225305ad15ce67f31df7d26765",
   "station_count": 4817,
   "source": "https://evsemap.evat.or.th/"
 }
