@@ -1,4 +1,4 @@
-# สรุป (4817 สถานี, ดึงข้อมูล 13 ธ.ค. 2026)
+# สรุป (4817 สถานี, ดึงข้อมูล 27 ธ.ค. 2026)
 
 ## ต่อแบรนด์
 - PTT EV Station PluZ (OR): 1365
@@ -121,10 +121,10 @@
 - Chiang Mai: 2
 - Phetchaburi: 2
 - Nakhon Pathom: 2
-- Kanchanaburi: 2
 - Nonthaburi: 2
 - Phitsanulok: 2
 - Prachuap Khiri Khan: 2
+- Kanchanaburi: 2
 - Nakorn Ratchasima: 1
 - Surathani: 1
 - นครราชศรีมา: 1
@@ -152,15 +152,14 @@
 - Patum thani: 1
 - Petchaburi: 1
 - Petchburi: 1
+- Chanthaburi: 1
 - Udon Thani: 1
 - Saraburi: 1
 - Tak: 1
 - Phetchabun: 1
 - Nakhon Sawan: 1
 - Ubon Ratchathani: 1
-- Chanthaburi: 1
 - Chai Nat: 1
-- Krabi: 1
 - Ratchaburi: 1
 - Phrae: 1
 - Surin: 1
@@ -174,3 +173,4 @@
 - Phuket: 1
 - Rayong: 1
 - Samut Prakarn: 1
+- Krabi: 1

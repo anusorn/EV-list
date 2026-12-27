@@ -4757,6 +4757,7 @@ evat_pump_0002,PumpCharge,มหาวิทยาลัยฟาร์อีส
 evat_pump_0003,PumpCharge,โจลี่ ฟาม์ม เชียงใหม่,ถนนเชียงใหม่-สันกำแพง ตำบลหนองป่าครั่ง อำเภอเมืองเชียงใหม่ จังหวัดเชียงใหม่ 50000,หนองป่าครั่ง,เชียงใหม่,18.782444,99.031389,2,AC_TYPE2x2,active,evsemap.evat.or.th (EVAT Thailand EVSE Map)
 evat_pump_0004,PumpCharge,กฟภ. เชียงใหม่ 1 (บ้านเด่น),208/1 ถนนเชียงใหม่-ลำพูน ตำบลวัดเกต อำเภอเมืองเชียงใหม่ จังหวัดเชียงใหม่ 50000,วัดเกตุ,เชียงใหม่,18.77375,99.007222,4,AC_TYPE2x4,active,evsemap.evat.or.th (EVAT Thailand EVSE Map)
 evat_pump_0005,PumpCharge,อู่พีค บ้านแพะ เชียงใหม่,ถนนบ้านแพะ ตำบลท่าศาลา อำเภอเมืองเชียงใหม่ จังหวัดเชียงใหม่ 50000,ท่าศาลา,เชียงใหม่,18.777043,99.020428,4,AC_TYPE2x4,active,evsemap.evat.or.th (EVAT Thailand EVSE Map)
+tesla_11141,Tesla Supercharger,"Chanthaburi, Thailand - Wang Tanot",Sukhumvit Rd,Chanthaburi,Chanthaburi,12.722707,101.950994,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_10357,Tesla Supercharger,"Udon Thani, Thailand - VT Namnuang",หมู่ที่ 4 999/9 Thanon Mittraphap,Udon Thani,Udon Thani,17.354538,102.823041,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_10359,Tesla Supercharger,"Saraburi, Thailand - Robinson Saraburi",99 หมู่ที่ 7 Thanon Mittraphap,Saraburi,Saraburi,14.540113,100.952249,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_10727,Tesla Supercharger,"Tak, Thailand - Big C Tak",18 3 Phahonyothin Rd,Tak,Tak,16.867135,99.135651,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
@@ -4769,24 +4770,21 @@ tesla_12070,Tesla Supercharger,"Bangkok, Thailand - The Circle Ratchapruk",39 Ra
 tesla_12071,Tesla Supercharger,"Bangkok, Thailand - Pearl Bangkok",1177 Phahonyothin Rd,Bangkok,Bangkok,13.778611,100.543049,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_8194,Tesla Supercharger,"Chiang Mai, Thailand - Big C Extra Chiangmai 2",94 Moo 4,Chiang Mai,Chiang Mai,18.797548,99.021478,6,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_11133,Tesla Supercharger,"Nakhon Ratchasima, Thailand - French Kitsch Café",466 Moo 2,Nakhon Ratchasima,Nakhon Ratchasima,15.047932,102.120926,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
-tesla_11141,Tesla Supercharger,"Chanthaburi, Thailand - Wang Tanot",Sukhumvit Rd,Chanthaburi,Chanthaburi,12.722707,101.950994,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_11144,Tesla Supercharger,"Chonburi, Thailand - Numchai",Moo. 9 353/46 Sukhumvit Rd,Chonburi,Chon Buri,12.934092,100.902317,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_11444,Tesla Supercharger,"Phetchaburi, Thailand - SW Park",888 Phet Kasem Rd,Phetchaburi,Phetchaburi,12.715266,99.952913,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_11496,Tesla Supercharger,"Chiangmai, Thailand - The Backyard Mahidol",283 Mahidol Rd,Chiang Mai,Chiang Mai,18.766385,98.988812,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_11501,Tesla Supercharger,"Nakhon Pathom, Thailand - Global House",222 Moo.8,Nakhon Pathom,Nakhon Pathom,13.802553,100.004176,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_11498,Tesla Supercharger,"Nakhon Ratchasima, Thailand - Ribs Mannn",55/5 Thanaratch Rd,Nakhon Ratchasima,Nakhon Ratchasima,14.634395,101.411152,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_11497,Tesla Supercharger,"Chainat, Thailand - Classiccar Caravan",96 AH2 Hat Asa,Chai Nat,Chai Nat,15.120504,100.271374,8,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
-tesla_11505,Tesla Supercharger,"Krabi, Thailand",Phadungphong Rd,Krabi Yai,Krabi,8.101668,98.892526,4,Tesla/CCS2 stalls @250kW,CONSTRUCTION,supercharge.info allSites
 tesla_11500,Tesla Supercharger,"Nakhon Pathom, Thailand - Salaya",Borommaratchachonnani Frontage Rd,Nakhon Pathom,Nakhon Pathom,13.785738,100.283344,4,Tesla/CCS2 stalls @250kW,CONSTRUCTION,supercharge.info allSites
 tesla_11503,Tesla Supercharger,"Chonburi, Thailand - Central Chonburi",55/91 Sukhumvit Rd,Chon Buri,Chon Buri,13.335682,100.9694,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_11504,Tesla Supercharger,"Ban Bueng, Thailand",x,Ban Bueng,Chon Buri,13.230001,101.228833,,Tesla/CCS2 stalls @250kW,VOTING,supercharge.info allSites
 tesla_11502,Tesla Supercharger,"Ratchaburi, Thailand - Global House Ratchaburi",324 Chedi Hak,Ratchaburi,Ratchaburi,13.54733,99.807167,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
-tesla_12223,Tesla Supercharger,"Pak Phraek, Thailand",x,Kanchanaburi,Kanchanaburi,14.035885,99.568727,8,,CONSTRUCTION,supercharge.info allSites
 tesla_9103,Tesla Supercharger,"Nonthaburi, Thailand - Central Westgate","199, 199/1, 199/2 Moo 6 Kanchanaphisek Rd",Nonthaburi,Nonthaburi,13.878384,100.409861,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_9228,Tesla Supercharger,"Phitsanulok, Thailand - Jae Neow Seafood",68 Moo 4,Phitsanulok,Phitsanulok,16.820441,100.344405,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_11499,Tesla Supercharger,"Bangkok, Thailand - AIA Connect",Thanon Ratchadaphisek 96,Bangkok,Bangkok,13.764368,100.5701,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_12387,Tesla Supercharger,"Phrae, Thailand",158 Rong Kat,Phrae,Phrae,18.107516,100.136745,,,VOTING,supercharge.info allSites
-tesla_12444,Tesla Supercharger,"Prachuap Khiri Khan, Thailand",2 Phet Kasem Rd,Prachuap Khiri Khan,Prachuap Khiri Khan,11.821781,99.78252,8,,PLAN,supercharge.info allSites
+tesla_12444,Tesla Supercharger,"Prachuap Khiri Khan, Thailand",2 Phet Kasem Rd,Prachuap Khiri Khan,Prachuap Khiri Khan,11.821781,99.78252,8,,CONSTRUCTION,supercharge.info allSites
 tesla_12467,Tesla Supercharger,"Phitsanulok, Thailand",219 Tha Pho,Phitsanulok,Phitsanulok,16.768548,100.195161,,,PLAN,supercharge.info allSites
 tesla_12497,Tesla Supercharger,"Nakhon Pathom, Thailand",Phet Kasem Rd,Bangkok,Bangkok,13.70815,100.367487,,,PLAN,supercharge.info allSites
 tesla_10011,Tesla Supercharger,"Petchaburi, Thailand - Robinson Lifestyle Petchaburi",162 หมู่ที่ 1 Phet Kasem Rd Tambon Samo Phlue,Phetchaburi,Phetchaburi,13.06387,99.945768,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
@@ -4820,3 +4818,5 @@ tesla_6451,Tesla Supercharger,"Samut Prakarn, Thailand - Central Village","98, 9
 tesla_7132,Tesla Supercharger,"Bangkok, Thailand - Tesla Centre","Bangkok Tesla Centre, Thailand 7, 7/1 Ramkhamhaeng Rd",Bangkok,Bangkok,13.774519,100.667773,12,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_6450,Tesla Supercharger,"Pattaya, Thailand - Central Pattaya","333/99 Moo 9, Nong Prue, Banglamung",Pattaya,Chon Buri,12.934268,100.884157,12,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
 tesla_6790,Tesla Supercharger,"Ayutthaya, Thailand - Central Ayutthaya","Moo 3, Highway 32, Phra Nakhon Si Ayutthaya, Phra Nakhon Si Ayutthaya",Ayutthaya,Ayutthaya,14.336019,100.610808,6,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
+tesla_12223,Tesla Supercharger,"Kanchanaburi, Thailand - Kaew Boutique",89 Moo.13 324,Kanchanaburi,Kanchanaburi,14.034857,99.568367,8,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
+tesla_11505,Tesla Supercharger,"Krabi, Thailand - Central Krabi","55/5, 55/6, 55/7 Phet Kasem Rd",Krabi Yai,Krabi,8.102193,98.891863,4,Tesla/CCS2 stalls @250kW,OPEN,supercharge.info allSites
